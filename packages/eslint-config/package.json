@@ -1,0 +1,16 @@
+{
+  "name": "@my/eslint-config",
+  "version": "0.0.0",
+  "description": "团队共享 ESLint 配置",
+  "main": "index.js",
+  "files": [
+    "index.js"
+  ],
+  "dependencies": {
+    "eslint-plugin-vue": "^9.32.0",
+    "@vue/eslint-config-prettier": "^10.1.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0"
+  }
+}

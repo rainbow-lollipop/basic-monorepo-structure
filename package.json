@@ -1,0 +1,21 @@
+{
+  "name": "test-monorepo2",
+  "version": "1.0.0",
+  "author": "lllym",
+  "private": true,
+  "description": "团队公共组件库、方法库 monorepo",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "preview": "turbo preview",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "turbo build && changeset publish"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "vite": "^8.1.0"
+  },
+  "packageManager": "pnpm@10.21.0"
+}

@@ -1,0 +1,15 @@
+$color-primary: #409eff;   // 主操作色（确认按钮、选中态）
+$color-success: #67c23a;   // 成功反馈
+$color-warning: #e6a23c;   // 警告反馈
+$color-danger:  #f56c6c;   // 危险操作（删除）
+$color-info:    #909399;   // 次要信息
+
+// 字号阶梯
+$font-size-sm:   12px;     // 辅助文本
+$font-size-base: 14px;     // 正文（默认）
+$font-size-lg:   16px;     // 标题
+
+// 圆角
+$radius-base:   4px;       // 按钮、输入框
+$radius-round:  20px;      // 标签、chip
+$radius-circle: 100%;      // 圆形头像

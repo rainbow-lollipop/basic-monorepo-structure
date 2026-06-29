@@ -1,0 +1,15 @@
+{
+  "name": "@my/styles",
+  "version": "0.0.0",
+  "description": "团队共享样式、设计 token",
+  "main": "src/index.scss",
+  "style": "src/index.scss",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.scss",
+    "./reset": "./src/reset.css",
+    "./variables": "./src/variables.scss"
+  }
+}
