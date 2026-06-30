@@ -1,4 +1,4 @@
-import Button from "./button/index.js";
+import Button from "./components/button/index.js";
 
 const components = [Button];
 
