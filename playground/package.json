@@ -1,0 +1,21 @@
+{
+  "name": "@my/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@my/components": "workspace:*",
+    "@my/styles": "workspace:*",
+    "@my/utils": "workspace:*",
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.7",
+    "sass-embedded": "^1.100.0",
+    "vite": "^8.1.0"
+  }
+}

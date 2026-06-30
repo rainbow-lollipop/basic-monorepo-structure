@@ -1008,16 +1008,42 @@ git commit -m "feat(components): 新增组件库与 Button 组件"
 
 **目标：** 确认 turbo 能按依赖顺序构建、能命中缓存、能增量构建。这一步不写代码，纯验证。
 
+**前置：** 如果还没初始化 git，先 `git init`，否则 turbo 会输出一条 `failed to get git status for dirty hash` 的告警（不影响功能，turbo 会回退到内容哈希，但告警看着烦）。
+
 ### Step 1: 清理所有产物
 
 ```bash
 find packages -name dist -type d -exec rm -rf {} + 2>/dev/null
-rm -rf .turbo
+rm -rf .turbo    # turbo 的本地缓存目录
 ```
 
-**说明：** 清掉 `dist` 和 `.turbo`（turbo 缓存目录），模拟全新环境。
+**说明：** 清掉 `dist` 和 `.turbo`，模拟全新环境。
 
 ### Step 2: 首次全量构建
+
+```bash
+pnpm build
+```
+
+**预期输出（关键部分）：**
+
+```
+@my/utils:build: vite v8.x building...
+@my/utils:build: ✓ built in xxx ms
+
+@my/components:build: vite v8.x building...
+@my/components:build: ✓ built in xxx ms
+
+ Tasks:    2 successful, 2 total      ← 只统计有 build 脚本的包
+Cached:    0 cached, 2 total          ← 首次全部未命中
+  Time:    985ms                      ← 秒级
+```
+
+**关键观察：**
+- 只有 `@my/utils` 和 `@my/components` 两个包跑了构建 —— 因为 `eslint-config`、`styles` 的 `package.json` 里没有 `build` 脚本，turbo 直接跳过（不计入 `Tasks` 总数）
+- `@my/components` 在 `@my/utils` 之后构建 —— `dependsOn: ["^build"]` 让它先等依赖项构建完
+
+### Step 3: 再次构建，验证缓存
 
 ```bash
 pnpm build
@@ -1026,21 +1052,47 @@ pnpm build
 **预期输出：**
 
 ```
-• @my/eslint-config:build cached                     # 无 build 脚本，跳过
-• @my/styles:build cached                             # 无 build 脚本，跳过
-• @my/utils:build: Task ran in 1.2s                   # 真实构建
-• @my/components:build: Task ran in 2.1s              # 等 utils 完成后构建
+@my/utils:build: vite v8.x building...        ← 看起来又跑了一次！
+@my/utils:build: ✓ built in 74 ms
+@my/components:build: vite v8.x building...
+@my/components:build: ✓ built in 74 ms
+
+ Tasks:    2 successful, 2 total
+Cached:    2 cached, 2 total      ← ★ 真正的命中指标
+  Time:    11ms >>> FULL TURBO    ← ★ 毫秒级 + FULL TURBO 横幅
 ```
 
-关键观察：components 在 utils 之后构建（依赖顺序）。
+**⚠ 常见误区：** 第二次构建依然会打印 `vite v8.x building...`、`✓ built in 74 ms`，看起来"vite 又跑了一次"。实际上 **vite 进程根本没启动**，turbo 只是把上一次缓存的任务 stdout 原样重放出来。
 
-### Step 3: 再次构建，验证缓存
+**判断缓存命中的可靠指标（三选一即可）：**
+
+| 指标 | 命中缓存 | 未命中 |
+|------|---------|--------|
+| 末尾 `Cached:` 行 | `2 cached, 2 total` | `0 cached, 2 total` |
+| 末尾横幅 | `>>> FULL TURBO` | 不出现 |
+| 总耗时 | 毫秒级（通常 < 50ms） | 秒级（接近首次） |
+
+### Step 3.5: 用 `--output-logs` 看干净的缓存输出（可选）
+
+如果不想看被重放的日志，可以用 `--output-logs` 选项：
 
 ```bash
-pnpm build
+pnpm build --output-logs=hash-only     # 只打印 cache hit/bypass 和 hash
+pnpm build --output-logs=new-only      # 只打印真正执行的任务日志
+pnpm build --output-logs=errors-only   # 完全安静，只有报错才输出
+pnpm build --output-logs=full          # 默认行为：重放所有命中任务的日志
 ```
 
-**预期：** 所有任务显示 `FULL TURBO`，毫秒级返回。因为输入文件没变，直接命中缓存。
+`hash-only` 的输出示例：
+
+```
+@my/utils:build: cache hit, suppressing logs a9be8ddd8e77ad73
+@my/components:build: cache hit, suppressing logs 5f8f3e1959650785
+
+ Tasks:    2 successful, 2 total
+Cached:    2 cached, 2 total
+  Time:    24ms >>> FULL TURBO
+```
 
 ### Step 4: 改动 utils 触发增量
 
@@ -1050,15 +1102,29 @@ pnpm build
 ```
 
 **预期：**
-- `@my/utils:build` 重新构建（输入变了）
-- `@my/components:build` 也重新构建（依赖 utils，utils 变了）
-- 其他无关任务仍 `FULL TURBO`
+- `@my/utils:build` 重新构建（输入变了）→ `Cached: 1 cached, 2 total`
+- `@my/components:build` 也重新构建（依赖 utils，`^build` 让下游跟着重建）
+- 两者的 `Cached` 都是 `0`，没有 `FULL TURBO` 横幅
+
+**为什么 components 也跟着重建：** turbo 把 utils 的产物作为 components 的输入（通过依赖关系推断）。utils 变了 → utils 的 hash 变 → components 的 hash 跟着变 → 两者都 cache miss。
 
 ### Step 5: 撤销改动
+
+如果项目已经 `git init`：
 
 ```bash
 git checkout packages/utils/src/format.js
 ```
+
+如果还没初始化 git，手动删掉追加的那行：
+
+```bash
+# 用 sed 删除文件末尾最后一条 '// touch' 行
+sed -i '' -e '$d' packages/utils/src/format.js   # macOS
+# sed -i -e '$d' packages/utils/src/format.js    # Linux/Git Bash
+```
+
+撤销后再次 `pnpm build` 应重新命中缓存（`2 cached, 2 total` + `FULL TURBO`）。
 
 ---
 
@@ -1096,8 +1162,24 @@ mkdir -p playground/src
     "@my/components": "workspace:*",
     "@my/utils": "workspace:*",
     "@my/styles": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.1.0",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "sass-embedded": "^1.0.0"
   }
 }
+```
+
+**为什么 devDependencies 里要显式声明这三个：**
+
+- `vite` —— `vite.config.js` 第一行 `import { defineConfig } from 'vite'` 需要它
+- `@vitejs/plugin-vue` —— `vite.config.js` 第二行 `import vue from '@vitejs/plugin-vue'` 需要它
+- `sass-embedded` —— `src/main.js` 里 `import '@my/styles'`，而 styles 入口是 `.scss`，Vite 8 需要这个预处理器来编译
+
+> ⚠ pnpm 的 `node_modules` 是**严格隔离**的，不会像 npm/yarn 那样把根目录的依赖"穿透"给子包。所以即使根目录装了 vite，playground 不显式声明也 import 不到，会报 `Could not resolve '@vitejs/plugin-vue'`。
+>
+> 如果忘了声明，事后补救：`pnpm --filter @my/playground add -D vite @vitejs/plugin-vue sass-embedded`
 ```
 
 **字段解释：**
@@ -1289,10 +1371,15 @@ mkdir -p docs/.vitepress/theme docs/components docs/guide
     "@my/styles": "workspace:*"
   },
   "devDependencies": {
-    "vitepress": "^1.5.0"
+    "vitepress": "^1.5.0",
+    "sass-embedded": "^1.0.0"
   }
 }
 ```
+
+**为什么需要 `sass-embedded`：** 文档站的 `.vitepress/theme/index.js` 里 `import '@my/styles'`，而 `@my/styles` 入口是 `.scss`，VitePress 底层用 Vite，Vite 8 编译 scss 需要这个预处理器。不装的话启动时会看到 `Preprocessor dependency "sass-embedded" not found`。
+
+> VitePress 已经把 `vite`、`@vitejs/plugin-vue` 作为传递依赖装好了，所以 docs 这边不用像 playground 那样再显式声明。
 
 ### Step 3: 写 `.vitepress/config.js`
 
