@@ -18,21 +18,22 @@
 
 改造完成后的关键文件（每个职责单一）：
 
-| 文件 | 职责 | 动作 |
-|------|------|------|
-| `packages/components/src/index.js` | 全量入口（聚合所有组件 + install） | 修改 import 路径 |
-| `packages/components/src/components/button/index.js` | button 按需入口 | 新位置（从 `src/button/` 迁移） |
-| `packages/components/src/components/button/Button.vue` | Button 组件 | 迁移 |
-| `packages/components/src/components/button/style.css` | button 样式 | 迁移 |
-| `packages/components/scripts/scan-entries.js` | 扫描组件生成 entry 对象 | 新建 |
-| `packages/components/scripts/resolver.js` | unplugin-vue-components resolver | 新建 |
-| `packages/components/scripts/test-resolver.js` | resolver 单元测试脚本 | 新建 |
-| `packages/components/vite.config.js` | 多入口 + preserveModules | 重写 |
-| `packages/components/package.json` | exports/files/sideEffects | 重写 |
-| `playground/vite.config.js` | alias 走源码 | 修改 |
-| `playground/src/main.js` | 去掉手动 CSS import | 修改 |
-| `docs/.vitepress/config.js` | 加 vite alias | 修改 |
-| `docs/.vitepress/theme/index.js` | （如有手动 CSS import 则去掉） | 修改 |
+| 文件                                                   | 职责                               | 动作                            |
+| ------------------------------------------------------ | ---------------------------------- | ------------------------------- |
+| `packages/components/src/index.js`                     | 全量入口（聚合所有组件 + install） | 修改 import 路径                |
+| `packages/components/src/components/button/index.js`   | button 按需入口                    | 新位置（从 `src/button/` 迁移） |
+| `packages/components/src/components/button/Button.vue` | Button 组件                        | 迁移                            |
+| `packages/components/src/components/button/index.css`  | button 样式（与 index.js 同名约定）| 迁移 + 重命名（原 style.css）   |
+| `packages/components/scripts/scan-entries.js`          | 扫描组件生成 entry 对象            | 新建                            |
+| `packages/components/scripts/aggregate-css.js`         | 构建后聚合所有组件 CSS 到 es/index.css | 新建                       |
+| `packages/components/scripts/resolver.js`              | unplugin-vue-components resolver   | 新建                            |
+| `packages/components/scripts/test-resolver.js`         | resolver 单元测试脚本              | 新建                            |
+| `packages/components/vite.config.js`                   | 多入口 + preserveModules           | 重写                            |
+| `packages/components/package.json`                     | exports/files/sideEffects          | 重写                            |
+| `playground/vite.config.js`                            | alias 走源码                       | 修改                            |
+| `playground/src/main.js`                               | 去掉手动 CSS import                | 修改                            |
+| `docs/.vitepress/config.js`                            | 加 vite alias                      | 修改                            |
+| `docs/.vitepress/theme/index.js`                       | （如有手动 CSS import 则去掉）     | 修改                            |
 
 ---
 
@@ -41,9 +42,10 @@
 **目标：** 改造涉及多个文件迁移和重写，没有 git 等于裸奔。先把项目纳入版本控制，每个 Task 后能回滚。
 
 **Files:**
+
 - Create: `.gitignore`（如已有则跳过）
 
-- [ ] **Step 1: 检查 git 状态**
+- [x] **Step 1: 检查 git 状态**
 
 ```bash
 git status
@@ -51,7 +53,7 @@ git status
 
 **预期：** 若输出 `fatal: not a git repository`，继续 Step 2。若已初始化（输出当前分支），跳过本 Task。
 
-- [ ] **Step 2: 初始化 git**
+- [x] **Step 2: 初始化 git**
 
 ```bash
 git init
@@ -68,10 +70,11 @@ git commit -m "chore: 项目纳入版本控制（EP 改造前快照）"
 **目标：** 按设计文档第三节的目录约定，给按需入口预留 `src/components/{name}/` 这层命名空间。
 
 **Files:**
+
 - Move: `packages/components/src/button/` → `packages/components/src/components/button/`
 - Modify: `packages/components/src/index.js`
 
-- [ ] **Step 1: 创建 components 子目录并迁移 button**
+- [x] **Step 1: 创建 components 子目录并迁移 button**
 
 ```bash
 mkdir -p packages/components/src/components
@@ -85,40 +88,40 @@ mkdir -p packages/components/src/components
 mv packages/components/src/button packages/components/src/components/button
 ```
 
-- [ ] **Step 2: 验证迁移结果**
+- [x] **Step 2: 验证迁移结果**
 
 ```bash
 ls packages/components/src/components/button/
 ```
 
-**预期：** 输出 `Button.vue`、`index.js`、`style.css` 三个文件。
+**预期：** 输出 `Button.vue`、`index.js`、`index.css` 三个文件（如果还是 `style.css`，参见 Task 2 Step 7 重命名）。
 
-- [ ] **Step 3: 更新 `src/index.js` 的 import 路径**
+- [x] **Step 3: 更新 `src/index.js` 的 import 路径**
 
 把 `packages/components/src/index.js` 改成：
 
 ```js
-import Button from './components/button/index.js'
+import Button from "./components/button/index.js";
 
-const components = [Button]
+const components = [Button];
 
 // 整个组件库的 install 方法
 // 使用方：app.use(MyComponents) -> 全部注册
 export const install = (app) => {
-  components.forEach((c) => app.use(c))
-}
+	components.forEach((c) => app.use(c));
+};
 
 // 默认导出：带 install 方法的对象，可被 app.use() 直接使用
-export default { install }
+export default { install };
 
 // 命名导出：支持按需引入
 // 使用方：import { Button } from '@my/components'
-export { Button }
+export { Button };
 ```
 
 **改动点：** 第一行 `'./button/index.js'` → `'./components/button/index.js'`。
 
-- [ ] **Step 4: 更新 `src/components/button/index.js` 里的相对路径（如有）**
+- [x] **Step 4: 更新 `src/components/button/index.js` 里的相对路径（如有）**
 
 读取当前文件内容：
 
@@ -129,18 +132,18 @@ cat packages/components/src/components/button/index.js
 **预期内容**（无需改动，确认即可）：
 
 ```js
-import Button from './Button.vue'
+import Button from "./Button.vue";
 
 Button.install = (app) => {
-  app.component(Button.name || 'MyButton', Button)
-}
+	app.component(Button.name || "MyButton", Button);
+};
 
-export default Button
+export default Button;
 ```
 
 `./Button.vue` 是同目录引用，迁移后路径仍正确，不用改。
 
-- [ ] **Step 5: 确认 playground/docs 仍能解析（防止 import 链断裂）**
+- [x] **Step 5: 确认 playground/docs 仍能解析（防止 import 链断裂）**
 
 ```bash
 pnpm --filter @my/playground dev > /tmp/pg.log 2>&1 &
@@ -153,11 +156,36 @@ grep -iE "error|fail|ready" /tmp/pg.log | head -5
 
 **预期：** 出现 `VITE v8.x ready`，无 `Failed to resolve import` 等错误。如果报错 `Cannot find module './button/index.js'`，回 Step 3 检查 `src/index.js` 是否改对。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/components/src
 git commit -m "refactor(components): button 迁移到 src/components/ 命名空间"
+```
+
+- [ ] **Step 7: 把 `style.css` 重命名为 `index.css`**
+
+为了让构建产物 CSS 名（`es/components/button/index.css`）跟 Task 7 resolver 返回的路径（`@my/components/es/components/button/index.css`）对齐，源码侧的 CSS 文件统一命名为 `index.css`（跟同目录的 `index.js` 同名）。
+
+```bash
+git mv packages/components/src/components/button/style.css packages/components/src/components/button/index.css
+```
+
+然后修改 `packages/components/src/components/button/Button.vue` 最后一行：
+
+```vue
+<style src="./index.css"></style>
+```
+
+**改动点：** `'./style.css'` → `'./index.css'`。
+
+**为什么要这么约定：** 多入口 + preserveModules 模式下，源码文件名直接决定产物文件名（`src/components/button/index.css` → `es/components/button/index.css`）。resolver 写死了 `index.css` 这个名字，源码必须配合。后续新增组件也都要遵守 `index.css` 这个命名。
+
+- [ ] **Step 8: Commit 重命名**
+
+```bash
+git add packages/components/src/components/button
+git commit -m "refactor(components): button 样式文件重命名为 index.css 与 resolver 约定对齐"
 ```
 
 ---
@@ -167,10 +195,11 @@ git commit -m "refactor(components): button 迁移到 src/components/ 命名空�
 **目标：** 多入口构建需要把 `src/components/*/index.js` 全部收集为 Vite 的 entry 对象，写成可复用脚本，避免硬编码。
 
 **Files:**
+
 - Create: `packages/components/scripts/scan-entries.js`
 - Modify: `packages/components/package.json`（加 `glob` 依赖）
 
-- [ ] **Step 1: 安装 glob**
+- [x] **Step 1: 安装 glob**
 
 ```bash
 pnpm --filter @my/components add -D glob
@@ -178,7 +207,7 @@ pnpm --filter @my/components add -D glob
 
 **预期：** `packages/components/package.json` 的 `devDependencies` 多出 `"glob": "^11.0.0"`。
 
-- [ ] **Step 2: 写 `packages/components/scripts/scan-entries.js`**
+- [x] **Step 2: 写 `packages/components/scripts/scan-entries.js`**
 
 ```js
 import { glob } from 'glob'
@@ -220,7 +249,7 @@ if (process.argv[1] && process.argv[1].endsWith('scan-entries.js')) {
 }
 ```
 
-- [ ] **Step 3: 跑脚本验证输出**
+- [x] **Step 3: 跑脚本验证输出**
 
 ```bash
 node packages/components/scripts/scan-entries.js
@@ -230,14 +259,14 @@ node packages/components/scripts/scan-entries.js
 
 ```json
 {
-  "index": "/Users/lym/.../packages/components/src/index.js",
-  "components/button/index": "/Users/lym/.../packages/components/src/components/button/index.js"
+	"index": "/Users/lym/.../packages/components/src/index.js",
+	"components/button/index": "/Users/lym/.../packages/components/src/components/button/index.js"
 }
 ```
 
 如果只看到 `index` 一项，检查 `glob.sync` 的 cwd 是否正确（应该是 `scripts/` 目录，脚本里通过 `__dirname` 自动取）。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add packages/components/scripts packages/components/package.json pnpm-lock.yaml
@@ -251,53 +280,61 @@ git commit -m "feat(components): 新增 entry 扫描脚本 scan-entries.js"
 **目标：** 用 Vite 多入口 + `preserveModules` 输出 EP 风格的 `es/` 目录，每个组件 JS 和 CSS 独立。
 
 **Files:**
+
 - Modify: `packages/components/vite.config.js`（整文件重写）
 
-- [ ] **Step 1: 重写 `packages/components/vite.config.js`**
+- [x] **Step 1: 重写 `packages/components/vite.config.js`**
 
 ```js
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import { scanEntries } from './scripts/scan-entries.js'
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
+import { scanEntries } from "./scripts/scan-entries.js";
 
 export default defineConfig({
-  plugins: [vue()],
-  build: {
-    lib: {
-      entry: scanEntries(),
-      formats: ['es']
-    },
-    cssCodeSplit: true,                    // 每个 chunk 的 CSS 独立抽取（默认就是 true，显式写出来便于排错）
-    outDir: 'es',
-    emptyOutDir: true,
-    rollupOptions: {
-      external: ['vue'],
-      output: {
-        entryFileNames: '[name].js',       // 不带 hash，路径稳定（resolver 才能稳定 import）
-        chunkFileNames: '[name].js',
-        assetFileNames: (assetInfo) => {
-          // CSS 资源保留原路径，避免被改名
-          if (assetInfo.name && assetInfo.name.endsWith('.css')) {
-            return assetInfo.name
-          }
-          return '[name][extname]'
-        },
-        preserveModules: true,             // 保留 src 目录结构 → 输出 es/{原始相对路径}
-        preserveModulesRoot: 'src',        // 输出根 = src，所以 src/index.js → es/index.js
-        exports: 'named'
-      }
-    }
-  }
-})
+	plugins: [vue()],
+	build: {
+		lib: {
+			entry: scanEntries(),
+			formats: ["es"],
+		},
+		cssCodeSplit: true, // 每个 chunk 的 CSS 独立抽取（默认就是 true，显式写出来便于排错）
+		outDir: "es",
+		emptyOutDir: true,
+		rollupOptions: {
+			external: ["vue"],
+			output: {
+				entryFileNames: "[name].js", // 不带 hash，路径稳定（resolver 才能稳定 import）
+				chunkFileNames: "[name].js",
+				assetFileNames: (assetInfo) => {
+					// @vitejs/plugin-vue 处理 SFC <style> 时会给资源 id 加 query 后缀
+					// 形如 'style.css?type=style&index=0&src=true&lang.css'
+					// 这个 query 会泄漏到 assetInfo.name，文件名不能带这些，要先 split('?')[0] 去掉
+					// Rollup 4+ 推荐用 assetInfo.names[0]，老字段 assetInfo.name 兼容性回退
+					const raw =
+						assetInfo.name || (assetInfo.names && assetInfo.names[0]) || "";
+					const cleanName = raw.split("?")[0];
+					if (cleanName.endsWith(".css")) {
+						return cleanName;
+					}
+					return "[name][extname]";
+				},
+				preserveModules: true, // 保留 src 目录结构 → 输出 es/{原始相对路径}
+				preserveModulesRoot: "src", // 输出根 = src，所以 src/index.js → es/index.js
+				exports: "named",
+			},
+		},
+	},
+});
 ```
 
 **关键点说明：**
+
 - `entry` 是对象（来自 `scanEntries()`），每个 key 控制输出路径
 - `preserveModules: true` + `preserveModulesRoot: 'src'` 让产物镜像 src 目录结构
 - `formats: ['es']` 只输出 ESM（EP 风格不强求 UMD）
-- `assetFileNames` 函数保证 CSS 文件名不被加 hash
+- `assetFileNames` 函数保证 CSS 文件名不被加 hash；同时需要 `split('?')[0]` 去掉 `@vitejs/plugin-vue` 给 SFC `<style>` 加的 query 后缀（形如 `style.css?type=style&index=0&src=true&lang.css`），否则产物文件名会带 `?...` 损坏
 
-- [ ] **Step 2: 跑构建**
+- [x] **Step 2: 跑构建**
 
 ```bash
 pnpm --filter @my/components build
@@ -305,7 +342,7 @@ pnpm --filter @my/components build
 
 **预期：** 命令成功，无报错。
 
-- [ ] **Step 3: 验证产物结构**
+- [x] **Step 3: 验证产物结构**
 
 ```bash
 find packages/components/es -type f | sort
@@ -314,22 +351,98 @@ find packages/components/es -type f | sort
 **预期输出（顺序可能不同）：**
 
 ```
-packages/components/es/components/button/Button.vue.js   ← 可能有，也可能合并到 index.js
+packages/components/es/components/button/Button.js       ← 组件 SFC 编译产物（preserveModules 拆分）
 packages/components/es/components/button/index.css       ← ★ button 的 CSS（关键）
 packages/components/es/components/button/index.js        ← ★ button 的 JS
-packages/components/es/index.css                         ← ★ 全量 CSS
 packages/components/es/index.js                          ← ★ 全量 JS
 ```
 
-**如果产物不对（见 Task 5 排错）：**
-- 只有 `es/index.js` + `es/index.css`，没有 `es/components/button/*`：`preserveModules` 没生效，检查是否被 lib mode 覆盖
-- `es/components/button/index.js` 有，但 CSS 合并到 `es/index.css`：CSS 抽取失败，看 Task 5 Step 1 排错
+**注意：此时还没有 `es/index.css`！** `preserveModules` 模式下 Vite 不会自动聚合组件 CSS —— 每个 CSS 留在各自组件目录里。`es/index.css`（全量 CSS）由 Step 4 的 aggregate-css.js 脚本生成。
 
-- [ ] **Step 4: Commit**
+**如果产物不对（见 Task 5 排错）：**
+
+- 只有 `es/index.js`，没有 `es/components/button/*`：`preserveModules` 没生效，检查是否被 lib mode 覆盖
+- `es/components/button/index.js` 有，但没 `index.css`：CSS 抽取失败，看 Task 5 Step 1 排错
+- 文件名带 `?type=style&...` 后缀：`assetFileNames` 的 query 处理漏了，回到 Task 4 Step 1 检查
+
+- [ ] **Step 4: 写 aggregate-css.js（聚合全量 CSS）**
+
+新建 `packages/components/scripts/aggregate-css.js`，作用是把所有 `es/components/*/index.css` 拼成 `es/index.css`，让全量入口使用方能 `import '@my/components/es/index.css'`：
+
+```js
+import { glob } from 'glob'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const root = resolve(__dirname, '..')
+
+/**
+ * 把所有组件 CSS 聚合成 es/index.css，给全量入口使用方用：
+ *   import MyComponents from '@my/components'
+ *   import '@my/components/es/index.css'
+ *
+ * preserveModules 模式下 Vite 不会自动聚合 CSS，所以构建后单独跑这一步。
+ * 新增组件无需改这个脚本，glob 自动扫描 es/components/*/index.css。
+ */
+async function aggregateCss() {
+  const files = glob.sync('es/components/*/index.css', { cwd: root })
+  if (files.length === 0) {
+    console.warn('[aggregate-css] 未找到任何组件 CSS，跳过')
+    return
+  }
+
+  // 按字母序拼接，确保构建可重现
+  files.sort()
+
+  const chunks = []
+  for (const rel of files) {
+    const abs = resolve(root, rel)
+    const content = await readFile(abs, 'utf8')
+    chunks.push(`/* ${rel} */\n${content.trim()}`)
+  }
+
+  const output = chunks.join('\n\n') + '\n'
+  const outPath = resolve(root, 'es/index.css')
+  await mkdir(dirname(outPath), { recursive: true })
+  await writeFile(outPath, output, 'utf8')
+
+  console.log(`[aggregate-css] 写入 ${files.length} 个组件 CSS 到 es/index.css`)
+}
+
+aggregateCss().catch((err) => {
+  console.error('[aggregate-css] 失败:', err)
+  process.exit(1)
+})
+```
+
+**为什么需要这一步：** Vite 的 `preserveModules` 让 CSS 跟着源码结构散落到 `es/components/*/index.css`，没有"总文件"。全量入口（`app.use(MyComponents)`）的使用方需要一次性导入所有样式，得有个聚合文件。这个脚本就是干这事的，EP 的 gulpfile 里也有类似的 CSS 聚合步骤。
+
+- [ ] **Step 5: 把 aggregate-css.js 串到 build 脚本**
+
+修改 `packages/components/package.json` 的 `scripts.build`：
+
+```json
+"scripts": {
+  "build": "vite build && node scripts/aggregate-css.js",
+  "dev": "vite build --watch"
+}
+```
+
+重新跑构建：
 
 ```bash
-git add packages/components/vite.config.js
-git commit -m "feat(components): vite 改造为多入口 + preserveModules 构建"
+pnpm --filter @my/components build
+```
+
+**预期：** vite build 完成后，看到 `[aggregate-css] 写入 1 个组件 CSS 到 es/index.css`。再次 `find packages/components/es -type f` 应能看到 `es/index.css` 出现。
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add packages/components/vite.config.js packages/components/scripts/aggregate-css.js packages/components/package.json
+git commit -m "feat(components): vite 多入口 + preserveModules + CSS 聚合脚本"
 ```
 
 ---
@@ -346,7 +459,7 @@ git commit -m "feat(components): vite 改造为多入口 + preserveModules 构�
 cat packages/components/src/components/button/Button.vue | grep "<style"
 ```
 
-**预期：** 出现 `<style src="./style.css"></style>`，而不是内联 `<style>`。如果用的是内联 `<style>`，改成 `<style src="./style.css"></style>` 并把样式挪到 `style.css`。
+**预期：** 出现 `<style src="./index.css"></style>`，而不是内联 `<style>`。如果用的是内联 `<style>`，改成 `<style src="./index.css"></style>` 并把样式挪到 `index.css`（命名约定见 Task 2 Step 7）。
 
 - [ ] **Step 2: 检查 cssCodeSplit 是否被关闭**
 
@@ -380,65 +493,65 @@ ls packages/components/es/components/button/
 放弃单 vite.config.js + preserveModules，改用脚本循环跑 build。重写 `packages/components/scripts/build.js`：
 
 ```js
-import { build } from 'vite'
-import { glob } from 'glob'
-import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { build } from "vite";
+import { glob } from "glob";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const root = resolve(__dirname, '..')
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(__dirname, "..");
 
 // 单个组件的 vite 配置工厂
 function buildConfig(entryPath, outDir) {
-  return {
-    root,
-    logLevel: 'warn',
-    build: {
-      lib: { entry: entryPath, formats: ['es'] },
-      outDir,
-      emptyOutDir: false,
-      cssCodeSplit: true,
-      rollupOptions: {
-        external: ['vue'],
-        output: {
-          entryFileNames: 'index.js',
-          assetFileNames: 'index[extname]'
-        }
-      }
-    }
-  }
+	return {
+		root,
+		logLevel: "warn",
+		build: {
+			lib: { entry: entryPath, formats: ["es"] },
+			outDir,
+			emptyOutDir: false,
+			cssCodeSplit: true,
+			rollupOptions: {
+				external: ["vue"],
+				output: {
+					entryFileNames: "index.js",
+					assetFileNames: "index[extname]",
+				},
+			},
+		},
+	};
 }
 
 // 1. 先构建每个组件（清空 es 目录）
-const components = glob.sync('src/components/*/index.js', { cwd: root })
+const components = glob.sync("src/components/*/index.js", { cwd: root });
 for (const rel of components) {
-  const match = rel.match(/components\/([^/]+)\/index\.js$/)
-  const name = match[1]
-  console.log(`Building component: ${name}`)
-  await build(buildConfig(resolve(root, rel), `es/components/${name}`))
+	const match = rel.match(/components\/([^/]+)\/index\.js$/);
+	const name = match[1];
+	console.log(`Building component: ${name}`);
+	await build(buildConfig(resolve(root, rel), `es/components/${name}`));
 }
 
 // 2. 再构建全量入口
-console.log('Building full entry')
+console.log("Building full entry");
 await build({
-  root,
-  logLevel: 'warn',
-  build: {
-    lib: { entry: resolve(root, 'src/index.js'), formats: ['es'] },
-    outDir: 'es',
-    emptyOutDir: false,
-    cssCodeSplit: true,
-    rollupOptions: {
-      external: ['vue'],
-      output: {
-        entryFileNames: 'index.js',
-        assetFileNames: 'index[extname]'
-      }
-    }
-  }
-})
+	root,
+	logLevel: "warn",
+	build: {
+		lib: { entry: resolve(root, "src/index.js"), formats: ["es"] },
+		outDir: "es",
+		emptyOutDir: false,
+		cssCodeSplit: true,
+		rollupOptions: {
+			external: ["vue"],
+			output: {
+				entryFileNames: "index.js",
+				assetFileNames: "index[extname]",
+			},
+		},
+	},
+});
 
-console.log('All builds done')
+console.log("All builds done");
 ```
 
 把 `packages/components/package.json` 的 `build` 脚本改成：
@@ -475,63 +588,59 @@ git commit -m "refactor(components): 构建脚本回退到方案 B（每组件�
 **目标：** 让 `@my/components` 的 `main`/`module`/`exports` 指向新的 `es/` 产物，并暴露 `@my/components/resolver` 子路径。
 
 **Files:**
+
 - Modify: `packages/components/package.json`（整文件重写）
 
 - [ ] **Step 1: 重写 `packages/components/package.json`**
 
 ```json
 {
-  "name": "@my/components",
-  "version": "0.0.0",
-  "description": "团队 Vue 3 业务组件库（EP 风格多入口）",
-  "type": "module",
-  "main": "./es/index.js",
-  "module": "./es/index.js",
-  "exports": {
-    ".": {
-      "import": "./es/index.js"
-    },
-    "./es": "./es/index.js",
-    "./es/*": "./es/*",
-    "./resolver": "./scripts/resolver.js",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "es",
-    "scripts"
-  ],
-  "sideEffects": [
-    "**/*.css"
-  ],
-  "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch"
-  },
-  "peerDependencies": {
-    "vue": "^3.4.0"
-  },
-  "dependencies": {
-    "@my/styles": "workspace:*",
-    "@my/utils": "workspace:*"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.7",
-    "glob": "^11.0.0",
-    "vue": "^3.5.39"
-  }
+	"name": "@my/components",
+	"version": "0.0.0",
+	"description": "团队 Vue 3 业务组件库（EP 风格多入口）",
+	"type": "module",
+	"main": "./es/index.js",
+	"module": "./es/index.js",
+	"exports": {
+		".": {
+			"import": "./es/index.js"
+		},
+		"./es": "./es/index.js",
+		"./es/*": "./es/*",
+		"./resolver": "./scripts/resolver.js",
+		"./package.json": "./package.json"
+	},
+	"files": ["es", "scripts"],
+	"sideEffects": ["**/*.css"],
+	"scripts": {
+		"build": "vite build",
+		"dev": "vite build --watch"
+	},
+	"peerDependencies": {
+		"vue": "^3.4.0"
+	},
+	"dependencies": {
+		"@my/styles": "workspace:*",
+		"@my/utils": "workspace:*"
+	},
+	"devDependencies": {
+		"@vitejs/plugin-vue": "^6.0.7",
+		"glob": "^11.0.0",
+		"vue": "^3.5.39"
+	}
 }
 ```
 
 **字段说明：**
 
-| 字段 | 含义 |
-|------|------|
-| `main` / `module` | 都指向 `es/index.js`（全量入口），Node 和打包器都走 ESM |
-| `exports['.']` | `import '@my/components'` 的解析目标 |
-| `exports['./es/*']` | 允许 `import '@my/components/es/components/button/index.js'` 这种深路径（resolver 用得到） |
-| `exports['./resolver']` | 使用方 `import { MyComponentResolver } from '@my/components/resolver'` |
-| `files` | 发布时打包 `es/` 和 `scripts/`（resolver 源码要随包发出去） |
-| `sideEffects` | CSS 不能 tree-shake；JS 保持 tree-shakable |
+| 字段                    | 含义                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `main` / `module`       | 都指向 `es/index.js`（全量入口），Node 和打包器都走 ESM                                    |
+| `exports['.']`          | `import '@my/components'` 的解析目标                                                       |
+| `exports['./es/*']`     | 允许 `import '@my/components/es/components/button/index.js'` 这种深路径（resolver 用得到） |
+| `exports['./resolver']` | 使用方 `import { MyComponentResolver } from '@my/components/resolver'`                     |
+| `files`                 | 发布时打包 `es/` 和 `scripts/`（resolver 源码要随包发出去）                                |
+| `sideEffects`           | CSS 不能 tree-shake；JS 保持 tree-shakable                                                 |
 
 - [ ] **Step 2: 重新 install 让 workspace 链接生效**
 
@@ -563,6 +672,7 @@ git commit -m "feat(components): package.json 改为多入口 exports + 暴露 r
 **目标：** 实现 `MyComponentResolver`，让使用方配 `unplugin-vue-components` 后写 `<MyButton>` 自动注入 JS + CSS。
 
 **Files:**
+
 - Create: `packages/components/scripts/resolver.js`
 
 - [ ] **Step 1: 写 `packages/components/scripts/resolver.js`**
@@ -588,27 +698,27 @@ git commit -m "feat(components): package.json 改为多入口 exports + 暴露 r
  * @returns {{ type: 'component', resolve: (name: string) => { name: string, from: string, sideEffects: string } | undefined }}
  */
 export function MyComponentResolver() {
-  return {
-    type: 'component',
-    resolve(rawName) {
-      if (!rawName.startsWith('My')) return
+	return {
+		type: "component",
+		resolve(rawName) {
+			if (!rawName.startsWith("My")) return;
 
-      // MyButton → Button
-      const partialName = rawName.slice(2)
-      if (!partialName) return
+			// MyButton → Button
+			const partialName = rawName.slice(2);
+			if (!partialName) return;
 
-      // Button → button（PascalCase → kebab-case，方便扩展到 MyFormItem → form-item）
-      const kebabName = partialName
-        .replace(/([A-Z])/g, (_, c) => '-' + c.toLowerCase())
-        .replace(/^-/, '')
+			// Button → button（PascalCase → kebab-case，方便扩展到 MyFormItem → form-item）
+			const kebabName = partialName
+				.replace(/([A-Z])/g, (_, c) => "-" + c.toLowerCase())
+				.replace(/^-/, "");
 
-      return {
-        name: 'default',
-        from: `@my/components/es/components/${kebabName}/index.js`,
-        sideEffects: `@my/components/es/components/${kebabName}/index.css`
-      }
-    }
-  }
+			return {
+				name: "default",
+				from: `@my/components/es/components/${kebabName}/index.js`,
+				sideEffects: `@my/components/es/components/${kebabName}/index.css`,
+			};
+		},
+	};
 }
 ```
 
@@ -626,69 +736,70 @@ git commit -m "feat(components): 新增 MyComponentResolver for unplugin-vue-com
 **目标：** resolver 是纯函数，写一个 node 脚本跑断言，验证命名转换规则正确。
 
 **Files:**
+
 - Create: `packages/components/scripts/test-resolver.js`
 
 - [ ] **Step 1: 写测试脚本 `packages/components/scripts/test-resolver.js`**
 
 ```js
-import { MyComponentResolver } from './resolver.js'
+import { MyComponentResolver } from "./resolver.js";
 
-const resolver = MyComponentResolver()
+const resolver = MyComponentResolver();
 
 // 测试用例：[输入名, 期望输出]
 const cases = [
-  [
-    'MyButton',
-    {
-      name: 'default',
-      from: '@my/components/es/components/button/index.js',
-      sideEffects: '@my/components/es/components/button/index.css'
-    }
-  ],
-  [
-    'MyFormItem',
-    {
-      name: 'default',
-      from: '@my/components/es/components/form-item/index.js',
-      sideEffects: '@my/components/es/components/form-item/index.css'
-    }
-  ],
-  [
-    'MyIconUpload',
-    {
-      name: 'default',
-      from: '@my/components/es/components/icon-upload/index.js',
-      sideEffects: '@my/components/es/components/icon-upload/index.css'
-    }
-  ],
-  ['NotMine', undefined],   // 不以 My 开头
-  ['My', undefined],         // My 后面为空
-  ['my-button', undefined]   // kebab-case 不匹配（unplugin 默认传 PascalCase）
-]
+	[
+		"MyButton",
+		{
+			name: "default",
+			from: "@my/components/es/components/button/index.js",
+			sideEffects: "@my/components/es/components/button/index.css",
+		},
+	],
+	[
+		"MyFormItem",
+		{
+			name: "default",
+			from: "@my/components/es/components/form-item/index.js",
+			sideEffects: "@my/components/es/components/form-item/index.css",
+		},
+	],
+	[
+		"MyIconUpload",
+		{
+			name: "default",
+			from: "@my/components/es/components/icon-upload/index.js",
+			sideEffects: "@my/components/es/components/icon-upload/index.css",
+		},
+	],
+	["NotMine", undefined], // 不以 My 开头
+	["My", undefined], // My 后面为空
+	["my-button", undefined], // kebab-case 不匹配（unplugin 默认传 PascalCase）
+];
 
-let pass = 0
-let fail = 0
+let pass = 0;
+let fail = 0;
 
 for (const [input, expected] of cases) {
-  const actual = resolver.resolve(input)
-  const actualJson = JSON.stringify(actual)
-  const expectedJson = JSON.stringify(expected)
+	const actual = resolver.resolve(input);
+	const actualJson = JSON.stringify(actual);
+	const expectedJson = JSON.stringify(expected);
 
-  if (actualJson === expectedJson) {
-    console.log(`PASS: ${input}`)
-    pass++
-  } else {
-    console.error(`FAIL: ${input}`)
-    console.error(`  expected: ${expectedJson}`)
-    console.error(`  actual:   ${actualJson}`)
-    fail++
-  }
+	if (actualJson === expectedJson) {
+		console.log(`PASS: ${input}`);
+		pass++;
+	} else {
+		console.error(`FAIL: ${input}`);
+		console.error(`  expected: ${expectedJson}`);
+		console.error(`  actual:   ${actualJson}`);
+		fail++;
+	}
 }
 
-console.log(`\n${pass} passed, ${fail} failed`)
+console.log(`\n${pass} passed, ${fail} failed`);
 
 if (fail > 0) {
-  process.exit(1)
+	process.exit(1);
 }
 ```
 
@@ -747,30 +858,33 @@ git commit -m "test(components): 新增 resolver 单元测试脚本"
 **目标：** playground 通过 vite alias 直接引用 `packages/components/src/`，改 Button.vue 毫秒级 HMR，不需要重新 build。
 
 **Files:**
+
 - Modify: `playground/vite.config.js`
 - Modify: `playground/src/main.js`
 
 - [ ] **Step 1: 重写 `playground/vite.config.js`**
 
 ```js
-import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from "node:url";
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
-  plugins: [vue()],
-  resolve: {
-    alias: {
-      // 直接指向源码入口，改 Button.vue → 毫秒级 HMR，不用重新 build
-      '@my/components': fileURLToPath(new URL('../packages/components/src/index.js', import.meta.url)),
-      '@my/utils': fileURLToPath(new URL('../packages/utils/src/index.js', import.meta.url))
-      // @my/styles 已经是源码分发，不需要 alias
-    }
-  },
-  server: {
-    port: 5173
-  }
-})
+	plugins: [vue()],
+	resolve: {
+		alias: {
+			// 直接指向源码入口，改 Button.vue → 毫秒级 HMR，不用重新 build
+			"@my/components": fileURLToPath(
+				new URL("../packages/components/src/index.js", import.meta.url),
+			),
+			"@my/utils": fileURLToPath(new URL("../packages/utils/src/index.js", import.meta.url)),
+			// @my/styles 已经是源码分发，不需要 alias
+		},
+	},
+	server: {
+		port: 5173,
+	},
+});
 ```
 
 - [ ] **Step 2: 修改 `playground/src/main.js`，去掉手动 CSS import**
@@ -827,23 +941,24 @@ pnpm --filter @my/playground dev
 - [ ] **Step 2: 浏览器打开页面**
 
 打开 `http://localhost:<port>/`，确认：
+
 - 4 个不同颜色的按钮（primary 蓝、success 绿、warning 橙、danger 红）
 - 按钮文字 `Primary`、`Success`、`Warning`、`Danger`
 - `formatDate:` 和 `formatThousand:` 显示日期和 `1,234,567.89`
 
 - [ ] **Step 3: 改 Button.vue padding，验证 HMR**
 
-修改 `packages/components/src/components/button/style.css`，把 `.my-btn` 的 padding 从 `8px 16px` 改为 `20px 40px`：
+修改 `packages/components/src/components/button/index.css`，把 `.my-btn` 的 padding 从 `8px 16px` 改为 `20px 40px`：
 
 ```css
 .my-btn {
-  display: inline-block;
-  padding: 20px 40px;          /* ← 改这里 */
-  /* ...其他不变 */
+	display: inline-block;
+	padding: 20px 40px; /* ← 改这里 */
+	/* ...其他不变 */
 }
 ```
 
-**预期：** 保存后浏览器自动刷新，按钮变大。Vite 终端输出 `[vite] hmr update ./style.css`，耗时 < 100ms。
+**预期：** 保存后浏览器自动刷新，按钮变大。Vite 终端输出 `[vite] hmr update ./index.css`，耗时 < 100ms。
 
 - [ ] **Step 4: 验证 HMR 不需要 build**
 
@@ -852,7 +967,7 @@ pnpm --filter @my/playground dev
 - [ ] **Step 5: 撤销 padding 改动**
 
 ```bash
-git checkout packages/components/src/components/button/style.css
+git checkout packages/components/src/components/button/index.css
 ```
 
 或手动把 padding 改回 `8px 16px`。
@@ -868,6 +983,7 @@ git checkout packages/components/src/components/button/style.css
 **目标：** VitePress 也走源码 alias，文档 demo 改 Button.vue 同样能 HMR。
 
 **Files:**
+
 - Modify: `docs/.vitepress/config.js`
 - Modify: `docs/.vitepress/theme/index.js`
 
@@ -890,36 +1006,38 @@ cat docs/.vitepress/config.js
 在 `defineConfig({ ... })` 内加 `vite` 字段（保留原 `title`、`description`、`themeConfig` 等不变）。改造后形如：
 
 ```js
-import { defineConfig } from 'vitepress'
-import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from "vitepress";
+import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
-  title: 'Team UI',
-  description: '团队公共组件库文档',
-  // 新增：让 docs 也走源码 alias
-  vite: {
-    resolve: {
-      alias: {
-        '@my/components': fileURLToPath(new URL('../../packages/components/src/index.js', import.meta.url)),
-        '@my/utils': fileURLToPath(new URL('../../packages/utils/src/index.js', import.meta.url))
-      }
-    }
-  },
-  themeConfig: {
-    nav: [
-      { text: '指南', link: '/guide/quickstart' },
-      { text: '组件', link: '/components/button' }
-    ],
-    sidebar: {
-      '/guide/': [
-        { text: '开始', items: [{ text: '快速上手', link: '/guide/quickstart' }] }
-      ],
-      '/components/': [
-        { text: '基础组件', items: [{ text: 'Button 按钮', link: '/components/button' }] }
-      ]
-    }
-  }
-})
+	title: "Team UI",
+	description: "团队公共组件库文档",
+	// 新增：让 docs 也走源码 alias
+	vite: {
+		resolve: {
+			alias: {
+				"@my/components": fileURLToPath(
+					new URL("../../packages/components/src/index.js", import.meta.url),
+				),
+				"@my/utils": fileURLToPath(
+					new URL("../../packages/utils/src/index.js", import.meta.url),
+				),
+			},
+		},
+	},
+	themeConfig: {
+		nav: [
+			{ text: "指南", link: "/guide/quickstart" },
+			{ text: "组件", link: "/components/button" },
+		],
+		sidebar: {
+			"/guide/": [{ text: "开始", items: [{ text: "快速上手", link: "/guide/quickstart" }] }],
+			"/components/": [
+				{ text: "基础组件", items: [{ text: "Button 按钮", link: "/components/button" }] },
+			],
+		},
+	},
+});
 ```
 
 **改动点：** 在 `defineConfig({...})` 顶层加了 `vite.resolve.alias` 字段。其他字段保持原样。
@@ -937,17 +1055,17 @@ cat docs/.vitepress/theme/index.js
 预期最终内容：
 
 ```js
-import DefaultTheme from 'vitepress/theme'
-import MyComponents from '@my/components'
-import '@my/styles'
-import './styles.css'
+import DefaultTheme from "vitepress/theme";
+import MyComponents from "@my/components";
+import "@my/styles";
+import "./styles.css";
 
 export default {
-  extends: DefaultTheme,
-  enhanceApp(app) {
-    app.use(MyComponents)
-  }
-}
+	extends: DefaultTheme,
+	enhanceApp(app) {
+		app.use(MyComponents);
+	},
+};
 ```
 
 - [ ] **Step 4: 启动 docs 验证**
@@ -987,26 +1105,28 @@ pnpm --filter @my/docs dev
 - [ ] **Step 2: 浏览器验证首页和导航**
 
 打开 `http://localhost:<port>/`：
+
 - 首页 hero 卡片显示 `Team UI`、`团队公共组件库`
 - 顶部导航 `指南`、`组件` 可点击
 
 - [ ] **Step 3: 进入 Button 文档页，确认 demo 渲染**
 
 点击导航 `组件` → `Button 按钮`，预期：
+
 - 看到 "基础用法" 标题下的 4 个彩色按钮 demo
 - 看到 "禁用状态" 下的灰色禁用按钮
 - 按钮有边框、padding、hover 效果（说明 CSS 加载成功）
 
 - [ ] **Step 4: 改 Button.vue 的 padding 验证 HMR**
 
-修改 `packages/components/src/components/button/style.css`，把 `.my-btn` 的 padding 改为 `20px 40px`。
+修改 `packages/components/src/components/button/index.css`，把 `.my-btn` 的 padding 改为 `20px 40px`。
 
 **预期：** docs 页面的按钮 demo 同步变大，无需重启 vitepress。
 
 - [ ] **Step 5: 撤销改动**
 
 ```bash
-git checkout packages/components/src/components/button/style.css
+git checkout packages/components/src/components/button/index.css
 ```
 
 - [ ] **Step 6: 停止 docs dev**
@@ -1020,6 +1140,7 @@ git checkout packages/components/src/components/button/style.css
 **目标：** 临时关掉 playground 的 alias、装上 unplugin-vue-components + resolver，确认 `<MyButton>` 编译期自动注入 JS+CSS。验证完恢复 alias 配置。
 
 **Files:**
+
 - Modify: `playground/vite.config.js`（临时改）
 - Modify: `playground/src/App.vue`（临时改）
 
@@ -1036,23 +1157,23 @@ pnpm --filter @my/playground add -D unplugin-vue-components
 把当前内容（Task 9 的 alias 版本）整段替换为：
 
 ```js
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import Components from 'unplugin-vue-components/vite'
-import { MyComponentResolver } from '@my/components/resolver'
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
+import Components from "unplugin-vue-components/vite";
+import { MyComponentResolver } from "@my/components/resolver";
 
 export default defineConfig({
-  plugins: [
-    vue(),
-    Components({
-      dts: false,
-      resolvers: [MyComponentResolver()]
-    })
-  ],
-  server: {
-    port: 5173
-  }
-})
+	plugins: [
+		vue(),
+		Components({
+			dts: false,
+			resolvers: [MyComponentResolver()],
+		}),
+	],
+	server: {
+		port: 5173,
+	},
+});
 ```
 
 **注意：** 这里**故意去掉了** `@my/components` 的 alias，让 import 解析到 `es/` 产物（模拟外部使用方）。需要先确保 `es/` 已构建。
@@ -1072,37 +1193,41 @@ ls packages/components/es/components/button/
 
 ```vue
 <template>
-  <div class="demo">
-    <h1>Playground (resolver mode)</h1>
-    <MyButton type="primary" @click="onClick">Primary</MyButton>
-    <MyButton type="success">Success</MyButton>
-    <MyButton type="warning">Warning</MyButton>
-    <MyButton type="danger">Danger</MyButton>
+	<div class="demo">
+		<h1>Playground (resolver mode)</h1>
+		<MyButton
+			type="primary"
+			@click="onClick"
+			>Primary</MyButton
+		>
+		<MyButton type="success">Success</MyButton>
+		<MyButton type="warning">Warning</MyButton>
+		<MyButton type="danger">Danger</MyButton>
 
-    <p>formatDate: {{ today }}</p>
-    <p>formatThousand: {{ money }}</p>
-  </div>
+		<p>formatDate: {{ today }}</p>
+		<p>formatThousand: {{ money }}</p>
+	</div>
 </template>
 
 <script setup>
-import { formatDate, formatThousand } from '@my/utils'
-import { ref } from 'vue'
+import { formatDate, formatThousand } from "@my/utils";
+import { ref } from "vue";
 
-const today = ref(formatDate(new Date()))
-const money = ref(formatThousand(1234567.89))
+const today = ref(formatDate(new Date()));
+const money = ref(formatThousand(1234567.89));
 
 function onClick() {
-  alert('clicked')
+	alert("clicked");
 }
 </script>
 
 <style scoped>
 .demo {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
+	padding: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	align-items: flex-start;
 }
 </style>
 ```
@@ -1128,6 +1253,7 @@ pnpm --filter @my/playground dev
 ```
 
 打开 `http://localhost:<port>/`，**预期：**
+
 - 4 个彩色按钮正常显示，有边框/padding/hover（说明 resolver 注入的 CSS 生效）
 - 点击 Primary 弹出 `clicked`（说明 JS 注入也正常）
 - 日期和千分位数字正常显示

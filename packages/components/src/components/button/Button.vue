@@ -32,4 +32,4 @@ function handleClick(e) {
 </script>
 
 <!-- 引入同目录下的样式文件 -->
-<style src="./style.css"></style>
+<style src="./index.css"></style>

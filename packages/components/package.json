@@ -19,7 +19,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && node scripts/aggregate-css.js",
     "dev": "vite build --watch"
   },
   "peerDependencies": {
