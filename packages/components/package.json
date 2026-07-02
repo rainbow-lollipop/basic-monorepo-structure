@@ -1,19 +1,22 @@
 {
   "name": "@my/components",
   "version": "0.0.0",
-  "description": "团队 Vue 3 业务组件库",
+  "description": "团队 Vue 3 业务组件库（EP风格多入口）",
   "type": "module",
-  "main": "./dist/index.umd.js",
-  "module": "./dist/index.es.js",
+  "main": "./es/index.js",
+  "module": "./es/index.js",
   "exports": {
     ".": {
-      "import": "./dist/index.es.js",
-      "require": "./dist/index.umd.js"
+      "import": "./es/index.js"
     },
-    "./dist/style.css": "./dist/style.css"
+    "./es": "./es/index.js",
+    "./es/*": "./es/*",
+    "./resolver": "./scripts/resolver.js",
+    "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "es",
+    "scripts"
   ],
   "sideEffects": [
     "**/*.css"

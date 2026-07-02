@@ -205,7 +205,7 @@ git commit -m "refactor(components): button 样式文件重命名为 index.css �
 pnpm --filter @my/components add -D glob
 ```
 
-**预期：** `packages/components/package.json` 的 `devDependencies` 多出 `"glob": "^11.0.0"`。
+**预期：** `packages/components/package.json` 的 `devDependencies` 多出 `"glob": "^13.0.6"`（版本号以实际装的为准，写作时的最新版）。
 
 - [x] **Step 2: 写 `packages/components/scripts/scan-entries.js`**
 
@@ -613,7 +613,7 @@ git commit -m "refactor(components): 构建脚本回退到方案 B（每组件�
 	"files": ["es", "scripts"],
 	"sideEffects": ["**/*.css"],
 	"scripts": {
-		"build": "vite build",
+		"build": "vite build && node scripts/aggregate-css.js",
 		"dev": "vite build --watch"
 	},
 	"peerDependencies": {
@@ -625,7 +625,7 @@ git commit -m "refactor(components): 构建脚本回退到方案 B（每组件�
 	},
 	"devDependencies": {
 		"@vitejs/plugin-vue": "^6.0.7",
-		"glob": "^11.0.0",
+		"glob": "^13.0.6",
 		"vue": "^3.5.39"
 	}
 }
@@ -652,11 +652,17 @@ pnpm install
 
 - [ ] **Step 3: 验证包能被解析**
 
+> ⚠ 必须从 **playground 目录**跑，不能从项目根跑。pnpm workspace 默认严格隔离，根 `node_modules` 不会建 `@my/components` 软链（根 `package.json` 没引用它），只有 playground 这种声明了 `@my/components: workspace:*` 的子包才会建。
+
 ```bash
+cd playground
 node -e "import('@my/components/es/components/button/index.js').then(m => console.log('OK:', Object.keys(m))).catch(e => console.error('FAIL:', e.message))"
+cd ..
 ```
 
-**预期：** `OK: [ 'default' ]`。如果是 `FAIL: Cannot find module`，检查 `es/components/button/index.js` 是否存在（依赖 Task 4/5 已构建）。
+**预期：** `OK: [ 'default' ]`。
+
+**如果还报 `Cannot find package '@my/components'`：** 检查 `playground/node_modules/@my/components` 软链是否存在（`ls -la playground/node_modules/@my/`），不存在就重跑 `pnpm install`。
 
 - [ ] **Step 4: Commit**
 
