@@ -1,0 +1,8 @@
+node_modules
+dist
+es
+.turbo
+pnpm-lock.yaml
+.vitepress/cache
+.vitepress/dist
+coverage
