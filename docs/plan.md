@@ -1659,8 +1659,11 @@ pnpm changeset
 消费变更、bump 版本：
 
 ```bash
-pnpm version
+pnpm run version
 ```
+
+> ⚠️ 必须写 `pnpm run version`，**不能**写 `pnpm version`。
+> `pnpm version` 是 pnpm/npm 的内置命令（mirror 自 `npm version`），会打印 node、v8、openssl 等一堆依赖版本，根本不会触发 `package.json` 里 `scripts.version` 这个脚本。和 `pnpm install`、`pnpm test`、`pnpm publish` 一样是被 pnpm 保留的字段，必须用 `pnpm run` 显式调用。
 
 **会发生什么：**
 - 读取 `.changeset/` 下所有 md 文件
@@ -1705,8 +1708,8 @@ npm adduser --registry=http://localhost:4873
 # 1. 改完代码，记录变更
 pnpm changeset
 
-# 2. bump 版本 + 更新 CHANGELOG
-pnpm version
+# 2. bump 版本 + 更新 CHANGELOG（注意是 pnpm run version，不是 pnpm version）
+pnpm run version
 
 # 3. commit 版本变更
 git add -A
@@ -1846,7 +1849,7 @@ pnpm --filter @my/docs dev
 
 # 3. 发布：等私有 registry 就绪后
 pnpm changeset       # 记录变更
-pnpm version         # bump 版本
+pnpm run version     # bump 版本（必须 run，pnpm version 是内置命令）
 pnpm release         # 构建 + 发布
 ```
 
