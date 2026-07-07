@@ -12,6 +12,33 @@
 
 ---
 
+## 进度概览
+
+> 根据当前 git 历史推断的完成状态。勾选题对应已经 commit 的 Task，方括号内是该 Task 对应的最近一次提交。
+
+- [x] Task 1：初始化根工程与 workspace
+- [x] Task 2：配置 Turborepo
+- [x] Task 3：创建 ESLint 共享配置包 `@my/eslint-config`
+- [x] Task 4：创建样式库 `@my/styles`
+- [x] Task 5：创建方法库 `@my/utils`
+- [x] Task 6：创建组件库 `@my/components`
+- [x] Task 7：验证 Turborepo 整体构建链
+- [x] Task 8：创建本地调试 playground
+- [x] Task 9：创建 VitePress 文档站
+- [x] Task 10：配置 changesets 版本管理（Step 1-6 已完成，**Step 7 Verdaccio 发布尚未跑通**）
+- [x] Task 11：配置 ESLint 到所有包
+- [ ] Task 12：全链路冒烟测试与最终提交
+- [ ] **Task 10 Step 7：装 Verdaccio + 首次真实发布**（详细步骤见下文）
+
+**当前最该做的两件事：**
+
+1. 按下面 **Task 10 Step 7** 装好 Verdaccio，跑通一次真实发布（记录 changeset → bump → release）
+2. 完成 **Task 12** 的全链路冒烟测试，确认 working tree 干净
+
+做完这两件，整个 plan 的目标就闭环了。再往后的扩展方向见文末「[后续路线图](#后续路线图学完之后的扩展方向)」。
+
+---
+
 ## 核心概念速读（先理解再动手）
 
 ### 为什么用 pnpm workspace？
@@ -1688,36 +1715,169 @@ git add .changeset
 git commit -m "chore: 配置 changesets 版本管理"
 ```
 
-### Step 7: 实际发布（等私有 registry 就绪后）
+### Step 7: 实际发布（含 Verdaccio 私有 registry 搭建）
 
-等你装好 Verdaccio（`pnpm add -g verdaccio && verdaccio`），在根目录 `.npmrc` 加上：
+> 前面的 Step 1-6 把 changesets 配好了，但还没真正发布过。这一步搭一个本地私有 registry，把整个发布-消费链路跑通。
 
-```ini
-@my:registry=http://localhost:4873
+#### 7.1 认识 Verdaccio
+
+**Verdaccio** 是一个开源的、本地可跑的 npm 私有 registry。它解决了两件事：
+
+1. **隔离** —— `@my/components` 这种内部包发到公共 npm 会重名，必须有私有空间
+2. **缓存** —— 它会代理公共 npm，团队第二次装 `axios`、`vue` 时直接走 Verdaccio 缓存，安装快很多
+
+工作原理：你把 `.npmrc` 里 `@my:registry` 指向 Verdaccio，pnpm 看到 `@my/...` 开头的包就去 Verdaccio 拉/推，其他包继续走公共 npm。
+
+#### 7.2 安装 Verdaccio
+
+```bash
+# 全局安装（任选其一，推荐用 pnpm）
+pnpm add -g verdaccio
+# 或：npm install -g verdaccio
+
+# 验证安装成功
+verdaccio --version    # 应输出如 v5.x
 ```
 
-然后添加 Verdaccio 用户：
+#### 7.3 启动服务
+
+**新开一个终端窗口**（服务要常驻运行，下面的发布命令在另一个终端跑）：
+
+```bash
+verdaccio
+```
+
+**预期输出（关键部分）：**
+
+```
+...
+warn --- config file  - /Users/you/.config/verdaccio/config.yaml
+warn --- Verdaccio started on port 4873
+...
+info (http) http://localhost:4873/ - "GET /" ...
+```
+
+浏览器打开 `http://localhost:4873`，能看到 Verdaccio 默认页面（顶部有动物 logo + 搜索框）即说明服务正常。
+
+> 💡 默认端口 4873。被占用时改用 `verdaccio --listen 4000`。配置文件在 `~/.config/verdaccio/config.yaml`，本地调试用默认配置即可，不用改。
+>
+> 💡 Verdaccio 默认把发布的包存在 `~/.local/share/verdaccio/`（macOS/Linux）或 `%LOCALAPPDATA%/verdaccio/`（Windows），重启服务不会丢。**不要** 把这个目录加进 git。
+
+#### 7.4 创建第一个用户
+
+第一次发布前必须先注册一个账号（Verdaccio 默认没有任何用户）：
 
 ```bash
 npm adduser --registry=http://localhost:4873
 ```
 
-完整发布流程：
+**交互流程：**
+
+```
+npm notice Log in on http://localhost:4873/
+Username: lym           ← 输入用户名（自己定，本地用随便）
+Password:               ← 输入密码（看不到回显是正常的）
+Email: (this IS public) you@example.com    ← 输入邮箱（本地可填占位邮箱）
+Logged in on localhost:4873/.
+```
+
+**会发生什么：**
+
+- Verdaccio 在它的存储目录里建 `htpasswd` 记录用户名密码
+- 本地 `~/.npmrc`（**注意是家目录那个，不是项目根的**）自动写入一行：
+  ```ini
+  //localhost:4873/:_authToken="xxxxx"
+  ```
+  这行就是登录凭证，发布时 pnpm 会带上它
+
+> ⚠️ 如果提示 `npm ERR! E418 Precondition Failed`，多半是 Verdaccio 版本太老或 npm 太新。改用 `pnpm login --registry=http://localhost:4873` 也可以。
+
+#### 7.5 确认项目的 `.npmrc` 指向私有源
+
+打开项目根的 `.npmrc`，应该有这一行（Task 1 Step 6 已经预先写过）：
+
+```ini
+@my:registry=http://localhost:4873
+```
+
+**这一行的含义：** 凡 `@my` 开头的包（`@my/components`、`@my/utils` 等），都去 `http://localhost:4873` 拉/推，不去公共 npm。
+
+**为什么不会影响 `vue`、`axios`：** registry 配置是按 scope 区分的。没匹配到 `@my` 的包仍走默认 registry（`https://registry.npmjs.org/`）。
+
+如果之前没配过，现在补上即可。配完跑一次 `pnpm install` 确认不会因为换源导致公共包安装失败。
+
+#### 7.6 完整发布流程
 
 ```bash
-# 1. 改完代码，记录变更
+# 1. 改完代码（比如修了 Button 的 bug），记录变更
 pnpm changeset
+#   → 空格勾选 @my/components
+#   → 选 patch（修 bug）/ minor（新功能）/ major（破坏性）
+#   → 写一句摘要，如 "fix: Button disabled 样式失效"
+#   → 回车确认
 
 # 2. bump 版本 + 更新 CHANGELOG（注意是 pnpm run version，不是 pnpm version）
 pnpm run version
+#   → 自动把 packages/components/package.json 的 version 从 0.0.0 改成 0.0.1
+#   → 自动生成 packages/components/CHANGELOG.md
 
 # 3. commit 版本变更
 git add -A
-git commit -m "chore: 版本发布"
+git commit -m "chore(release): 发布 @my/components@0.0.1"
 
-# 4. 构建并发布（根 package.json 的 release 脚本）
+# 4. 构建并发布（根 package.json 的 release 脚本 = turbo build && changeset publish）
 pnpm release
 ```
+
+**预期：** 终端最后一行类似：
+
+```
+🦋  @my/components@0.0.1 published to http://localhost:4873
+```
+
+去 Verdaccio 页面（`http://localhost:4873`）刷新，左侧导航能看到 `@my/components`，点进去能看到 `0.0.1` 版本和发布时间。
+
+#### 7.7 验证消费（在新项目里安装）
+
+新建一个空目录，模拟同事/新项目使用你的包：
+
+```bash
+mkdir /tmp/test-consume && cd /tmp/test-consume
+pnpm init
+
+# 配置 registry（必须，否则会去公共 npm 找，找不到）
+echo '@my:registry=http://localhost:4873' > .npmrc
+
+# 安装（会去 Verdaccio 拉）
+pnpm add @my/components @my/utils
+```
+
+**预期：** 安装成功，`node_modules/@my/components` 里能看到 `dist/`。
+
+写个最小的 main.js 验证：
+
+```js
+import { Button } from '@my/components'
+console.log(Button)
+```
+
+如果输出了 Button 组件对象，说明整条 发布 → 存储 → 消费 链路通了。
+
+#### 7.8 日常关闭 / 重启 Verdaccio
+
+- **停服务：** 在跑 Verdaccio 的终端按 `Ctrl+C`
+- **重启：** 数据持久化在 `~/.local/share/verdaccio/`，重启直接 `verdaccio` 即可，已发布的包不会丢
+- **想彻底清空：** 删掉 `~/.local/share/verdaccio/storage/` 目录（**慎用**，所有已发布的包都会没）
+
+#### 7.9 常见问题
+
+| 现象 | 原因 | 解决 |
+|------|------|------|
+| `npm ERR! need auth` / 401 | 没登录或 token 过期 | 重新 `npm adduser --registry=http://localhost:4873` |
+| `Cannot publish over existing version` | 同一版本号已发布过 | 改代码后再 `pnpm changeset` 走流程，或手动改 `package.json` 的 version |
+| 发布到公共 npm 而不是 Verdaccio | `.npmrc` 里没有 `@my:registry` 行 | 检查项目根 `.npmrc`，补上 `@my:registry=http://localhost:4873` |
+| `pnpm install` 时 `vue` 也去 Verdaccio 找 | scope 写错（写成不带 `@` 的全包） | 只能按 scope 区分，公共包仍走默认源，别加 `registry=` 全局覆盖 |
+| Verdaccio 页面打开是空白 | 服务没起来 / 端口被占 | 看启动日志报错；或换端口 `verdaccio --listen 4000` |
 
 ---
 
@@ -1861,3 +2021,50 @@ pnpm release         # 构建 + 发布
 - ✅ **无占位符**：所有代码步骤都给了完整内容
 - ✅ **命名一致**：`@my/components`、`@my/utils`、`@my/styles`、`@my/eslint-config` 在所有 Task 中命名一致；Button 组件 props（type/disabled）和事件（click）在 components、playground、docs 中一致
 - ✅ **顺序依赖**：utils 先于 components 构建（Task 5 → Task 6），styles 先于 components（Task 4 → Task 6），turbo 依赖链通过 `workspace:*` 自动建立
+
+---
+
+## 后续路线图（学完之后的扩展方向）
+
+到这里 monorepo 的核心骨架就闭环了：能开发、能构建、能调试、能文档、能发布。再往下走，常见的扩展方向按优先级排：
+
+### 一、工程化与质量（建议先做）
+
+- **CI/CD（GitHub Actions / GitLab CI）** —— PR 时自动跑 `pnpm lint && pnpm build && pnpm test`，merge 到 main 自动发到 Verdaccio。turbo 自带的远程缓存在这一步会发挥最大价值。
+- **单元测试（Vitest）** —— utils 是纯函数，最适合先加测试；组件用 `@vue/test-utils`。Vitest 配合 Vite 工作流，配置成本极低。
+- **类型支持** —— 短期用 `vite-plugin-dts` 给 utils/components 输出 `.d.ts`，使用方有类型提示；长期可把整个仓库迁移到 TypeScript。
+- **Prettier 集成** —— 你已经装了格式化工具（`25a6476`），可以让 ESLint 通过 `@vue/eslint-config-prettier` 把格式规则交给 Prettier（ESLint 只管代码质量）。
+- **Visual regression** —— 组件库达到一定规模后，用 Chromatic / Percy 截图比对，防止样式意外漂移。
+
+### 二、组件库功能扩展
+
+- **更多基础组件** —— Input、Select、Table、Form、Dialog、Message、Notification 等，按业务驱动逐步加。
+- **按需引入插件** —— 集成 `unplugin-vue-components` + 自定义 resolver，使用方 import 后自动注册，省掉手动 `app.use()`。
+- **主题系统** —— CSS 变量 + dark mode。参考 Element Plus 的 CSS Variables 设计，使用方一行 CSS 就能换肤。
+- **国际化（i18n）** —— 集成 `vue-i18n`，组件内的文案统一走 `t()`，预留 `locale` 注入点。
+- **无障碍（a11y）** —— 键盘导航、`aria-*` 属性、focus 管理。可以参考 WAI-ARIA Authoring Practices。
+
+### 三、文档与发布
+
+- **文档站部署** —— `pnpm --filter @my/docs build` 产物部署到 GitHub Pages / Vercel / Netlify，团队有公网可查的地址。
+- **CHANGELOG 汇总** —— changesets 已内置，可在 release 脚本里把 `CHANGELOG.md` 提交到仓库，根目录放一份汇总版。
+- **多包版本策略** —— 用 changesets 的 `fixed`（强制版本一致）或 `linked`（同步 bump）字段，控制 utils / components / styles 之间的版本联动。
+- **公开 npm 发布**（如果决定开源）—— 把 `.changeset/config.json` 的 `access` 改成 `public`，包名从 `@my/...` 换成不带 scope 或公开 scope。
+
+### 四、协作与治理
+
+- **PR / Issue 模板** —— `.github/PULL_REQUEST_TEMPLATE.md`、`.github/ISSUE_TEMPLATE/`，规范协作信息。
+- **CODEOWNERS** —— `.github/CODEOWNERS` 指定每个包的负责人，PR 自动请求 review。
+- **Renovate / Dependabot** —— 自动更新依赖，每周开 PR 让人 review，避免依赖长期不更新。
+- **Commit 规范** —— 接入 commitlint + commitizen，强制 Conventional Commits 格式，配合 changesets 出来的 CHANGELOG 更整齐。
+
+### 推荐优先级
+
+刚跑完当前 plan，建议的下一步顺序：
+
+1. **CI/CD + Vitest** —— 给已有代码加保护网，避免后续重构翻车（一两周）
+2. **类型支持（d.ts）** —— 用户体验立刻提升，使用方有补全（一两天）
+3. **再加 2-3 个核心组件** —— 验证多组件下的目录结构和样式系统是否扛得住（按业务节奏）
+4. **文档站部署 + 主题系统** —— 把"能用"提升到"好用"（一两周）
+
+每加一个新方向，建议先在 `docs/plan.md` 里追加一个独立的 Task，写清楚目标和文件清单再动手 —— 这正是这份 plan 教给你的工作方式。
