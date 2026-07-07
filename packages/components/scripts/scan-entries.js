@@ -14,20 +14,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * }
  */
 export function scanEntries() {
-	const entries = {
-		index: resolve(__dirname, "../src/index.js"),
-	};
+  const entries = {
+    index: resolve(__dirname, "../src/index.js")
+  };
 
-	const files = glob.sync("../src/components/*/index.js", { cwd: __dirname });
-	for (const file of files) {
-		const match = file.match(/components\/([^/]*)\/index\.js$/);
-		if (!match) continue;
-		const name = match[1];
-		entries[`components/${name}/index`] = resolve(__dirname, file);
-	}
-	return entries;
+  const files = glob.sync("../src/components/*/index.js", { cwd: __dirname });
+  for (const file of files) {
+    const match = file.match(/components\/([^/]*)\/index\.js$/);
+    if (!match) continue;
+    const name = match[1];
+    entries[`components/${name}/index`] = resolve(__dirname, file);
+  }
+  return entries;
 }
 
 if (process.argv[1] && process.argv[1].endsWith("scan-entries.js")) {
-	console.log(JSON.stringify(scanEntries(), null, 2));
+  console.log(JSON.stringify(scanEntries(), null, 2));
 }

@@ -5,7 +5,7 @@ const components = [Button];
 // 整个组件库的 install 方法
 // 使用方：app.use(Components) -> 全部注册
 export const install = (app) => {
-	components.forEach((c) => app.use(c));
+  components.forEach((c) => app.use(c));
 };
 
 // 默认导出：带 install 方法的对象，可被 app.use() 直接使用

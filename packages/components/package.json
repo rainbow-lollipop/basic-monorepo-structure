@@ -24,7 +24,8 @@
   "scripts": {
     "build": "vite build && node scripts/aggregate-css.js",
     "dev": "vite build --watch",
-    "test:resolver": "node scripts/test-resolver.js"
+    "test:resolver": "node scripts/test-resolver.js",
+    "lint": "eslint . --fix"
   },
   "peerDependencies": {
     "vue": "^3.4.0"

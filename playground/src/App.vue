@@ -1,19 +1,15 @@
 <template>
-	<div class="demo">
-		<h1>Playground</h1>
+  <div class="demo">
+    <h1>Playground</h1>
 
-		<MyButton
-			type="primary"
-			@click="onClick"
-			>Primary</MyButton
-		>
-		<MyButton type="success">Success</MyButton>
-		<MyButton type="warning">Warning</MyButton>
-		<MyButton type="danger">Danger</MyButton>
+    <MyButton type="primary" @click="onClick">Primary</MyButton>
+    <MyButton type="success">Success</MyButton>
+    <MyButton type="warning">Warning</MyButton>
+    <MyButton type="danger">Danger</MyButton>
 
-		<p>formatDate: {{ today }}</p>
-		<p>formatThousand: {{ money }}</p>
-	</div>
+    <p>formatDate: {{ today }}</p>
+    <p>formatThousand: {{ money }}</p>
+  </div>
 </template>
 
 <script setup>
@@ -25,16 +21,16 @@ const today = ref(formatDate(new Date()));
 const money = ref(formatThousand(1000000));
 
 const onClick = () => {
-	alert("click");
+  alert("click");
 };
 </script>
 
 <style scoped>
 .demo {
-	padding: 24px;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	align-items: flex-start;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
 }
 </style>
