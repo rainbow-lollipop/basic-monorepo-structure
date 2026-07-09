@@ -1637,7 +1637,7 @@ pnpm changeset init
   "fixed": [],
   "linked": [],
   "access": "restricted",
-  "baseBranch": "main",
+  "baseBranch": "develop",
   "updateInternalDependencies": "patch",
   "ignore": ["@my/playground", "@my/docs"]
 }
@@ -1652,7 +1652,7 @@ pnpm changeset init
 | `fixed` | 空数组 —— 不强制多个包版本同步（如不要求 utils 和 components 版本完全一致） |
 | `linked` | 空数组 —— 不联动版本（如不要求 A 升级时 B 也升级） |
 | `access: "restricted"` | **关键**：发布的包是私有的（restricted），不公开 |
-| `baseBranch: "main"` | 主分支名，changesets 据此判断哪些是新增改动 |
+| `baseBranch: "develop"` | 主分支名，changesets 据此判断哪些是新增改动。**必须填仓库里真实存在的分支**，否则 `pnpm changeset` 启动时会 warn `Failed to find where HEAD diverged from "xxx"`，所有包都会被标成 "unchanged"。`pnpm changeset init` 默认填 `master`，按你团队的实际集成分支改（git-flow 用 `develop`，github-flow 用 `main`/`master`） |
 | `updateInternalDependencies: "patch"` | 当 A 依赖 B 且 B 升级时，A 的 patch 版自动 +1 |
 | `ignore` | 这些包不参与发布（playground 和 docs 是内部用的） |
 

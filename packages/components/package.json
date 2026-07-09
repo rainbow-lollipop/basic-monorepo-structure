@@ -1,6 +1,6 @@
 {
   "name": "@my/components",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "团队 Vue 3 业务组件库（EP风格多入口）",
   "type": "module",
   "main": "./es/index.js",
