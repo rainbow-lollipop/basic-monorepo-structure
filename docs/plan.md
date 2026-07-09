@@ -1852,7 +1852,7 @@ echo '@my:registry=http://localhost:4873' > .npmrc
 pnpm add @my/components @my/utils
 ```
 
-**预期：** 安装成功，`node_modules/@my/components` 里能看到 `dist/`。
+**预期：** 安装成功，`node_modules/@my/components` 里能看到 `es/`（注意不是 `dist/`，components 的 `files` 字段声明的是 `["es", "scripts"]`，入口是 `./es/index.js`）。
 
 写个最小的 main.js 验证：
 

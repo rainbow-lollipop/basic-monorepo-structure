@@ -1,0 +1,18 @@
+{
+  "name": "test-consume",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "type": "module",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.21.0",
+  "dependencies": {
+    "@my/components": "^1.0.0",
+    "@my/utils": "^0.0.0"
+  }
+}
