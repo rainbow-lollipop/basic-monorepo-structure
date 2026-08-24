@@ -28,7 +28,7 @@
 - [x] Task 10：配置 changesets 版本管理（Step 1-6 已完成，**Step 7 Verdaccio 发布尚未跑通**）
 - [x] Task 11：配置 ESLint 到所有包
 - [ ] Task 12：全链路冒烟测试与最终提交
-- [ ] Task 13：配置 Git 钩子（husky + lint-staged。husky 已装好但 `.husky/pre-commit` 还是占位的 `pnpm test`，待按 Task 13 改成 lint-staged）
+- [ ] Task 13：配置 Git 钩子（husky + lint-staged + commitlint。husky 已装好但 `.husky/pre-commit` 还是占位的 `pnpm test`，待按 Task 13 改成 lint-staged；commitlint 依赖和 `.husky/commit-msg` 钩子待装）
 - [ ] **Task 10 Step 7：装 Verdaccio + 首次真实发布**（详细步骤见下文）
 
 **当前最该做的两件事：**
@@ -87,7 +87,9 @@ npm 包名前面的 `@xxx/` 前缀，如 `@my/components`。作用：
 | `.nvmrc`                                    | 锁定 Node 版本                                                   |
 | `.gitignore`                                | 忽略 node_modules、dist 等                                       |
 | `.husky/pre-commit`                         | git commit 前自动跑 lint-staged（见 Task 13）                    |
+| `.husky/commit-msg`                         | git commit 前校验提交信息格式（见 Task 13）                      |
 | `lint-staged.config.mjs`                    | lint-staged 配置：暂存文件按后缀跑 eslint/prettier（见 Task 13） |
+| `commitlint.config.mjs`                     | commitlint 配置：继承 Conventional Commits 规范（见 Task 13）    |
 | `packages/eslint-config/package.json`       | ESLint 共享包定义                                                |
 | `packages/eslint-config/index.js`           | ESLint 规则                                                      |
 | `packages/styles/package.json`              | 样式包定义                                                       |
@@ -2057,15 +2059,17 @@ pnpm release         # 构建 + 发布
 
 ---
 
-## Task 13: 配置 Git 钩子（husky + lint-staged）
+## Task 13: 配置 Git 钩子（husky + lint-staged + commitlint）
 
-**目标：** `git commit` 时自动**只对本次暂存的文件**跑 ESLint 和 Prettier，不合规、没格式化的代码进不了仓库。
+**目标：** `git commit` 时自动做两道检查——pre-commit 钩子**只对本次暂存的文件**跑 ESLint 和 Prettier（代码质量），commit-msg 钩子用 commitlint 校验提交信息格式（提交规范）。不合规的代码和信息都进不了仓库。
 
 **Files:**
 
 - Modify: `package.json`
 - Modify: `.husky/pre-commit`
+- Create: `.husky/commit-msg`
 - Create: `lint-staged.config.mjs`
+- Create: `commitlint.config.mjs`
 
 ### 核心概念：husky 和 lint-staged 各干什么？
 
@@ -2080,6 +2084,8 @@ pnpm release         # 构建 + 发布
 - `--fix` 会顺手改掉**别人正在改、还没打算提交**的文件，污染工作区
 
 lint-staged 只取 `git diff --staged` 出来的文件，按 glob 匹配后逐个跑配置的命令，改完自动 `git add` 回暂存区。两者是标准搭配：husky 负责"commit 时触发"，lint-staged 负责"只碰暂存文件"。
+
+**commitlint —— 校验提交信息。** pre-commit 管的是"代码能不能进"，commit-msg 管的是"提交信息写得对不对"。它强制所有 commit 走 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/) 格式（`type: 描述`），好处：git log 可读、后面接 changesets 或自动化工具（如根据 `feat:`/`fix:` 自动判定版本级别）时有结构化数据可解析。
 
 ### Step 1: 安装依赖
 
@@ -2158,14 +2164,75 @@ git commit -m "chore: 接入 husky + lint-staged 提交钩子"
 
 > 注意验证要用 error 级别的规则（如 `no-undef`）。我们 `@my/eslint-config` 里把 `no-unused-vars` 设成了 `warn`，warning 不会让命令失败，拦不住 commit。
 
+### Step 6: 安装 commitlint
+
+```bash
+pnpm add -Dw @commitlint/cli @commitlint/config-conventional
+```
+
+- `@commitlint/cli` —— 命令行工具，负责读 commit message 并按规则校验
+- `@commitlint/config-conventional` —— 官方预置规则集，实现 Conventional Commits 规范
+
+### Step 7: 创建 `commitlint.config.mjs`
+
+在项目根创建：
+
+```js
+// 该配置用于表示 commit message 的检查标准
+export default {
+  extends: ["@commitlint/config-conventional"]
+};
+```
+
+**规则效果：** 提交信息必须符合 `type(scope?): subject` 格式，如 `feat(components): 新增 Input 组件`。config-conventional 内置 type 白名单：
+
+| type     | 用途                                     |
+| -------- | ---------------------------------------- |
+| feat     | 新功能                                   |
+| fix      | 修 bug                                   |
+| docs     | 只改文档                                 |
+| style    | 代码格式调整（不影响逻辑）               |
+| refactor | 重构（既不是 feat 也不是 fix）           |
+| perf     | 性能优化                                 |
+| test     | 增删测试                                 |
+| build    | 构建系统或外部依赖变更（如 vite、turbo） |
+| ci       | CI 配置变更                              |
+| chore    | 杂项（不影响 src 和 test 的其他改动）    |
+| revert   | 回滚某次提交                             |
+
+常见被拦的写法：type 不在白名单（如 `更新: xxx`）、冒号后没空格（`feat:xxx`）、用了中文冒号（`feat：xxx`）、subject 为空。
+
+### Step 8: 添加 commit-msg 钩子并验证
+
+创建 `.husky/commit-msg`：
+
+```sh
+pnpm exec commitlint --edit "$1"
+```
+
+**解释：** `commit-msg` 是 Git 在真正生成 commit 对象前触发的钩子；`$1` 是 Git 传入的参数，指向存放本次提交信息的临时文件（`.git/COMMIT_EDITMSG`），`--edit` 让 commitlint 校验这个文件的内容。
+
+验证：
+
+```bash
+git commit -m "随便写的信息"
+# 预期被拦：✖ type may not be empty / subject may not be empty
+
+git commit -m "chore: 接入 husky + lint-staged + commitlint 提交钩子"
+# 预期通过
+```
+
+> 到这里三个工具形成闭环：husky 触发 → pre-commit 跑 lint-staged 查代码 → commit-msg 跑 commitlint 查信息。本 plan 前面所有 Task 示例的 commit message（`feat:`、`chore:` 等）本来就符合规范，正好验证了这套约定。
+
 ### 常见问题
 
-| 现象                         | 原因                           | 解决                                                |
-| ---------------------------- | ------------------------------ | --------------------------------------------------- |
-| commit 直接过了，钩子没触发  | 钩子没装上（`prepare` 没跑过） | `pnpm exec husky` 手动装一次，或重跑 `pnpm install` |
-| commit 一直被拦，报错看不清  | lint-staged 把输出吞了         | 单独跑 `pnpm exec lint-staged` 看完整报错           |
-| 急着提交想跳过检查           | ——                             | `git commit --no-verify`（应急用，别养成习惯）      |
-| CI 环境装依赖时报 husky 警告 | CI 里不需要 Git 钩子           | 环境变量 `HUSKY=0` 禁用（CI env 里设）              |
+| 现象                         | 原因                           | 解决                                                                     |
+| ---------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| commit 直接过了，钩子没触发  | 钩子没装上（`prepare` 没跑过） | `pnpm exec husky` 手动装一次，或重跑 `pnpm install`                      |
+| commit 一直被拦，报错看不清  | lint-staged 把输出吞了         | 单独跑 `pnpm exec lint-staged` 看完整报错                                |
+| 提示 `type must be one of`   | type 不在白名单                | 换成 Step 7 表格里的合法 type；确需自定义 type 就在配置里加 `rules` 覆盖 |
+| 急着提交想跳过检查           | ——                             | `git commit --no-verify`（应急用，别养成习惯）                           |
+| CI 环境装依赖时报 husky 警告 | CI 里不需要 Git 钩子           | 环境变量 `HUSKY=0` 禁用（CI env 里设）                                   |
 
 ---
 
@@ -2210,7 +2277,7 @@ git commit -m "chore: 接入 husky + lint-staged 提交钩子"
 - **PR / Issue 模板** —— `.github/PULL_REQUEST_TEMPLATE.md`、`.github/ISSUE_TEMPLATE/`，规范协作信息。
 - **CODEOWNERS** —— `.github/CODEOWNERS` 指定每个包的负责人，PR 自动请求 review。
 - **Renovate / Dependabot** —— 自动更新依赖，每周开 PR 让人 review，避免依赖长期不更新。
-- **Commit 规范** —— 接入 commitlint + commitizen，强制 Conventional Commits 格式，配合 changesets 出来的 CHANGELOG 更整齐。
+- **Commit 规范** —— commitlint 已在 Task 13 接入；可再加 commitizen（`git cz` 交互式生成符合规范的 commit message），省去手写记忆 type 白名单。
 
 ### 推荐优先级
 
