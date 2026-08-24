@@ -28,6 +28,7 @@
 - [x] Task 10：配置 changesets 版本管理（Step 1-6 已完成，**Step 7 Verdaccio 发布尚未跑通**）
 - [x] Task 11：配置 ESLint 到所有包
 - [ ] Task 12：全链路冒烟测试与最终提交
+- [ ] Task 13：配置 Git 钩子（husky + lint-staged。husky 已装好但 `.husky/pre-commit` 还是占位的 `pnpm test`，待按 Task 13 改成 lint-staged）
 - [ ] **Task 10 Step 7：装 Verdaccio + 首次真实发布**（详细步骤见下文）
 
 **当前最该做的两件事：**
@@ -77,43 +78,45 @@ npm 包名前面的 `@xxx/` 前缀，如 `@my/components`。作用：
 
 搭建完成后应存在的文件（每个文件职责单一）：
 
-| 文件 | 职责 |
-|------|------|
-| `package.json` | 根 manifest，定义 workspace 脚本 |
-| `pnpm-workspace.yaml` | 声明 workspace 包目录 |
-| `turbo.json` | Turborepo 任务编排与缓存配置 |
-| `.npmrc` | pnpm 行为配置（私有 registry 可选） |
-| `.nvmrc` | 锁定 Node 版本 |
-| `.gitignore` | 忽略 node_modules、dist 等 |
-| `packages/eslint-config/package.json` | ESLint 共享包定义 |
-| `packages/eslint-config/index.js` | ESLint 规则 |
-| `packages/styles/package.json` | 样式包定义 |
-| `packages/styles/src/variables.scss` | 设计 token |
-| `packages/styles/src/reset.css` | 样式重置 |
-| `packages/styles/src/index.scss` | 统一出口 |
-| `packages/utils/package.json` | 方法库包定义 |
-| `packages/utils/vite.config.js` | 库模式构建配置 |
-| `packages/utils/src/index.js` | 统一导出 |
-| `packages/utils/src/format.js` | 格式化函数 |
-| `packages/utils/src/request.js` | axios 封装 |
-| `packages/components/package.json` | 组件库包定义 |
-| `packages/components/vite.config.js` | 库模式构建配置 |
-| `packages/components/src/index.js` | 组件注册与导出 |
-| `packages/components/src/button/index.js` | button 子模块导出 |
-| `packages/components/src/button/Button.vue` | Button 组件 |
-| `packages/components/src/button/style.css` | button 样式 |
-| `playground/package.json` | 调试项目定义 |
-| `playground/index.html` | 入口 HTML |
-| `playground/src/main.js` | playground 启动 |
-| `playground/src/App.vue` | playground 根组件 |
-| `playground/vite.config.js` | 调试服配置 |
-| `docs/package.json` | 文档站定义 |
-| `docs/.vitepress/config.js` | VitePress 配置 |
-| `docs/.vitepress/theme/index.js` | 文档站主题（注册组件） |
-| `docs/components/button.md` | button 文档 |
-| `docs/guide/quickstart.md` | 快速上手 |
-| `docs/index.md` | 文档首页 |
-| `.changeset/config.json` | changesets 配置 |
+| 文件                                        | 职责                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| `package.json`                              | 根 manifest，定义 workspace 脚本                                 |
+| `pnpm-workspace.yaml`                       | 声明 workspace 包目录                                            |
+| `turbo.json`                                | Turborepo 任务编排与缓存配置                                     |
+| `.npmrc`                                    | pnpm 行为配置（私有 registry 可选）                              |
+| `.nvmrc`                                    | 锁定 Node 版本                                                   |
+| `.gitignore`                                | 忽略 node_modules、dist 等                                       |
+| `.husky/pre-commit`                         | git commit 前自动跑 lint-staged（见 Task 13）                    |
+| `lint-staged.config.mjs`                    | lint-staged 配置：暂存文件按后缀跑 eslint/prettier（见 Task 13） |
+| `packages/eslint-config/package.json`       | ESLint 共享包定义                                                |
+| `packages/eslint-config/index.js`           | ESLint 规则                                                      |
+| `packages/styles/package.json`              | 样式包定义                                                       |
+| `packages/styles/src/variables.scss`        | 设计 token                                                       |
+| `packages/styles/src/reset.css`             | 样式重置                                                         |
+| `packages/styles/src/index.scss`            | 统一出口                                                         |
+| `packages/utils/package.json`               | 方法库包定义                                                     |
+| `packages/utils/vite.config.js`             | 库模式构建配置                                                   |
+| `packages/utils/src/index.js`               | 统一导出                                                         |
+| `packages/utils/src/format.js`              | 格式化函数                                                       |
+| `packages/utils/src/request.js`             | axios 封装                                                       |
+| `packages/components/package.json`          | 组件库包定义                                                     |
+| `packages/components/vite.config.js`        | 库模式构建配置                                                   |
+| `packages/components/src/index.js`          | 组件注册与导出                                                   |
+| `packages/components/src/button/index.js`   | button 子模块导出                                                |
+| `packages/components/src/button/Button.vue` | Button 组件                                                      |
+| `packages/components/src/button/style.css`  | button 样式                                                      |
+| `playground/package.json`                   | 调试项目定义                                                     |
+| `playground/index.html`                     | 入口 HTML                                                        |
+| `playground/src/main.js`                    | playground 启动                                                  |
+| `playground/src/App.vue`                    | playground 根组件                                                |
+| `playground/vite.config.js`                 | 调试服配置                                                       |
+| `docs/package.json`                         | 文档站定义                                                       |
+| `docs/.vitepress/config.js`                 | VitePress 配置                                                   |
+| `docs/.vitepress/theme/index.js`            | 文档站主题（注册组件）                                           |
+| `docs/components/button.md`                 | button 文档                                                      |
+| `docs/guide/quickstart.md`                  | 快速上手                                                         |
+| `docs/index.md`                             | 文档首页                                                         |
+| `.changeset/config.json`                    | changesets 配置                                                  |
 
 ---
 
@@ -122,6 +125,7 @@ npm 包名前面的 `@xxx/` 前缀，如 `@my/components`。作用：
 **目标：** 把仓库根目录配置成一个 pnpm workspace 根，让 pnpm 知道哪些子目录是 workspace 包。
 
 **Files:**
+
 - Modify: `package.json`
 - Create: `pnpm-workspace.yaml`
 - Create: `.gitignore`
@@ -165,25 +169,25 @@ pnpm -v   # 应 ≥ 9
 
 **字段逐行解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"name": "team-ui"` | 根包名字，仅作标识，不会发布 |
-| `"private": true` | **关键**：防止根包被 `npm publish` 误发布。monorepo 根永远不能发布 |
-| `"version": "0.0.0"` | 占位，根包不发布所以无所谓 |
-| `"scripts"` | 根命令入口，所有命令都委托给 turbo 调度 |
-| `"dev": "turbo dev"` | 跑所有子包的 `dev` 脚本（并行，dev 服、文档服等） |
-| `"build": "turbo build"` | 跑所有子包的 `build`，按依赖顺序 |
-| `"changeset"` / `"version"` / `"release"` | 版本管理流程，见 Task 10 |
-| `"devDependencies.turbo"` | turborepo 作为开发依赖装到根 |
-| `"packageManager"` | corepack 用，锁定团队所有人用同一个 pnpm 版本 |
+| 字段                                      | 作用                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `"name": "team-ui"`                       | 根包名字，仅作标识，不会发布                                       |
+| `"private": true`                         | **关键**：防止根包被 `npm publish` 误发布。monorepo 根永远不能发布 |
+| `"version": "0.0.0"`                      | 占位，根包不发布所以无所谓                                         |
+| `"scripts"`                               | 根命令入口，所有命令都委托给 turbo 调度                            |
+| `"dev": "turbo dev"`                      | 跑所有子包的 `dev` 脚本（并行，dev 服、文档服等）                  |
+| `"build": "turbo build"`                  | 跑所有子包的 `build`，按依赖顺序                                   |
+| `"changeset"` / `"version"` / `"release"` | 版本管理流程，见 Task 10                                           |
+| `"devDependencies.turbo"`                 | turborepo 作为开发依赖装到根                                       |
+| `"packageManager"`                        | corepack 用，锁定团队所有人用同一个 pnpm 版本                      |
 
 ### Step 3: 写 `pnpm-workspace.yaml`
 
 ```yaml
 packages:
-  - 'packages/*'
-  - 'playground'
-  - 'docs'
+  - "packages/*"
+  - "playground"
+  - "docs"
 ```
 
 **说明：** 这是 pnpm workspace 的核心配置文件，告诉 pnpm："这些目录下的包都属于同一个 workspace，它们之间可以互相用 `workspace:*` 引用"。
@@ -258,6 +262,7 @@ pnpm install
 ```
 
 **会发生什么：**
+
 1. pnpm 读取 `package.json` 把 `turbo` 装到根 `node_modules`
 2. pnpm 读取 `pnpm-workspace.yaml` 发现 workspace 包，建立内部依赖图
 3. 创建 `pnpm-lock.yaml` 锁定所有依赖版本
@@ -280,6 +285,7 @@ git commit -m "chore: 初始化 monorepo 根工程与 workspace 配置"
 **目标：** 告诉 Turborepo 有哪些任务、任务之间怎么依赖、缓存什么产物。
 
 **Files:**
+
 - Modify: `turbo.json`
 
 ### Step 1: 写 `turbo.json`
@@ -313,16 +319,16 @@ git commit -m "chore: 初始化 monorepo 根工程与 workspace 配置"
 
 **字段逐个解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"$schema"` | JSON Schema 地址，让 IDE 有自动补全和校验 |
-| `"tasks"` | 任务定义表，key 是任务名（对应子包 `package.json` 的 `scripts`） |
+| 字段                            | 作用                                                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `"$schema"`                     | JSON Schema 地址，让 IDE 有自动补全和校验                                                                                   |
+| `"tasks"`                       | 任务定义表，key 是任务名（对应子包 `package.json` 的 `scripts`）                                                            |
 | `"build.dependsOn": ["^build"]` | **关键**：`^` 表示"先跑依赖包的同名任务"。比如 components 依赖 utils，那 components 的 build 会等 utils 的 build 跑完才开始 |
-| `"build.outputs": ["dist/**"]` | 告诉 turbo 哪些是构建产物，需要缓存。下次同样输入就直接恢复这些文件 |
-| `"build.inputs"` | 告诉 turbo 哪些文件变化才算"输入变了"。只有这些文件改了才会重新构建，否则命中缓存 |
-| `"dev.cache": false` | dev 是开发服，永远不缓存 |
-| `"dev.persistent": true` | 标记为长期运行任务（不会自己退出），turbo 不会等它结束 |
-| `"lint.outputs": []` | lint 不产生文件产物，所以 outputs 为空 |
+| `"build.outputs": ["dist/**"]`  | 告诉 turbo 哪些是构建产物，需要缓存。下次同样输入就直接恢复这些文件                                                         |
+| `"build.inputs"`                | 告诉 turbo 哪些文件变化才算"输入变了"。只有这些文件改了才会重新构建，否则命中缓存                                           |
+| `"dev.cache": false`            | dev 是开发服，永远不缓存                                                                                                    |
+| `"dev.persistent": true`        | 标记为长期运行任务（不会自己退出），turbo 不会等它结束                                                                      |
+| `"lint.outputs": []`            | lint 不产生文件产物，所以 outputs 为空                                                                                      |
 
 ### Step 2: 验证 turbo 配置有效
 
@@ -346,6 +352,7 @@ git commit -m "chore: 配置 Turborepo 任务编排"
 **目标：** 把团队的代码规范抽成一个独立 npm 包，所有子包都 `extends` 它，规则改一处全团队生效。
 
 **Files:**
+
 - Create: `packages/eslint-config/package.json`
 - Create: `packages/eslint-config/index.js`
 
@@ -376,13 +383,13 @@ mkdir -p packages/eslint-config
 
 **字段解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"name": "@my/eslint-config"` | scope `@my` 下叫 `eslint-config`，约定俗成 ESLint 配置包叫这个名 |
-| `"main": "index.js"` | 别人 `extends: ['@my/eslint-config']` 时，加载这个文件 |
-| `"files": ["index.js"]` | 发布时只包含 `index.js`，不把测试文件等带进去 |
-| `"dependencies"` | eslint-config 实际依赖的插件（plugin-vue 提供 Vue 规则集，prettier 配置关闭和 Prettier 冲突的规则） |
-| `"peerDependencies"` | ESLint 本身由使用方装（避免一个项目装两份 ESLint） |
+| 字段                          | 作用                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `"name": "@my/eslint-config"` | scope `@my` 下叫 `eslint-config`，约定俗成 ESLint 配置包叫这个名                                    |
+| `"main": "index.js"`          | 别人 `extends: ['@my/eslint-config']` 时，加载这个文件                                              |
+| `"files": ["index.js"]`       | 发布时只包含 `index.js`，不把测试文件等带进去                                                       |
+| `"dependencies"`              | eslint-config 实际依赖的插件（plugin-vue 提供 Vue 规则集，prettier 配置关闭和 Prettier 冲突的规则） |
+| `"peerDependencies"`          | ESLint 本身由使用方装（避免一个项目装两份 ESLint）                                                  |
 
 ### Step 3: 写规则文件 `packages/eslint-config/index.js`
 
@@ -393,27 +400,27 @@ mkdir -p packages/eslint-config
  * 使用方在 .eslintrc.cjs 里写 extends: ['@my/eslint-config'] 即可继承
  */
 module.exports = {
-  root: true,                    // 标记为配置根，ESLint 不会继续往上层目录找配置
+  root: true, // 标记为配置根，ESLint 不会继续往上层目录找配置
   env: {
-    browser: true,               // 允许 window、document 等浏览器全局变量
-    es2022: true,                // 启用 ES2022 语法全局（如 Promise.allSettled）
-    node: true                   // 允许 process、require 等 Node 全局
+    browser: true, // 允许 window、document 等浏览器全局变量
+    es2022: true, // 启用 ES2022 语法全局（如 Promise.allSettled）
+    node: true // 允许 process、require 等 Node 全局
   },
   extends: [
-    'eslint:recommended',                 // ESLint 官方推荐规则（catch 未使用变量等）
-    'plugin:vue/vue3-recommended',        // Vue 3 官方推荐规则（组件命名、props 顺序等）
-    '@vue/eslint-config-prettier'         // 关闭所有和 Prettier 冲突的格式规则
+    "eslint:recommended", // ESLint 官方推荐规则（catch 未使用变量等）
+    "plugin:vue/vue3-recommended", // Vue 3 官方推荐规则（组件命名、props 顺序等）
+    "@vue/eslint-config-prettier" // 关闭所有和 Prettier 冲突的格式规则
   ],
   parserOptions: {
-    ecmaVersion: 'latest',       // 支持最新 ES 语法
-    sourceType: 'module'         // 允许 import/export（ESM）
+    ecmaVersion: "latest", // 支持最新 ES 语法
+    sourceType: "module" // 允许 import/export（ESM）
   },
   rules: {
     // 自定义规则覆盖（团队习惯）
-    'vue/multi-word-component-names': 'off',  // 允许单词组件名（如 Item.vue），团队不强制
-    'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }]  // 未使用变量警告但不报错；下划线开头的参数不算
+    "vue/multi-word-component-names": "off", // 允许单词组件名（如 Item.vue），团队不强制
+    "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }] // 未使用变量警告但不报错；下划线开头的参数不算
   }
-}
+};
 ```
 
 ### Step 4: 安装依赖
@@ -438,6 +445,7 @@ git commit -m "feat(eslint-config): 新增团队共享 ESLint 配置"
 **目标：** 把设计 token（颜色、字号、圆角等）和 reset 样式集中管理，所有项目共享一套视觉规范。
 
 **Files:**
+
 - Create: `packages/styles/package.json`
 - Create: `packages/styles/src/variables.scss`
 - Create: `packages/styles/src/reset.css`
@@ -469,12 +477,12 @@ mkdir -p packages/styles/src
 
 **字段解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"main"` | 兼容旧规范的入口字段 |
-| `"style"` | 一些工具（如 webpack 的 style-loader）会读这个字段定位样式入口 |
-| `"files": ["src"]` | **样式库不打包**，直接把 `src/` 源码发布出去，让使用方用 sass 编译（这样可以拿到设计 token 变量） |
-| `"exports"` | 现代子路径导出：<br>`@my/styles` → 全量样式<br>`@my/styles/reset` → 只引 reset<br>`@my/styles/variables` → 只引变量（设计 token） |
+| 字段               | 作用                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `"main"`           | 兼容旧规范的入口字段                                                                                                              |
+| `"style"`          | 一些工具（如 webpack 的 style-loader）会读这个字段定位样式入口                                                                    |
+| `"files": ["src"]` | **样式库不打包**，直接把 `src/` 源码发布出去，让使用方用 sass 编译（这样可以拿到设计 token 变量）                                 |
+| `"exports"`        | 现代子路径导出：<br>`@my/styles` → 全量样式<br>`@my/styles/reset` → 只引 reset<br>`@my/styles/variables` → 只引变量（设计 token） |
 
 ### Step 3: 写 `src/variables.scss`
 
@@ -486,21 +494,21 @@ mkdir -p packages/styles/src
 // =============================================================
 
 // 主题色
-$color-primary: #409eff;   // 主操作色（确认按钮、选中态）
-$color-success: #67c23a;   // 成功反馈
-$color-warning: #e6a23c;   // 警告反馈
-$color-danger:  #f56c6c;   // 危险操作（删除）
-$color-info:    #909399;   // 次要信息
+$color-primary: #409eff; // 主操作色（确认按钮、选中态）
+$color-success: #67c23a; // 成功反馈
+$color-warning: #e6a23c; // 警告反馈
+$color-danger: #f56c6c; // 危险操作（删除）
+$color-info: #909399; // 次要信息
 
 // 字号阶梯
-$font-size-sm:   12px;     // 辅助文本
-$font-size-base: 14px;     // 正文（默认）
-$font-size-lg:   16px;     // 标题
+$font-size-sm: 12px; // 辅助文本
+$font-size-base: 14px; // 正文（默认）
+$font-size-lg: 16px; // 标题
 
 // 圆角
-$radius-base:   4px;       // 按钮、输入框
-$radius-round:  20px;      // 标签、chip
-$radius-circle: 100%;      // 圆形头像
+$radius-base: 4px; // 按钮、输入框
+$radius-round: 20px; // 标签、chip
+$radius-circle: 100%; // 圆形头像
 ```
 
 ### Step 4: 写 `src/reset.css`
@@ -514,11 +522,12 @@ $radius-circle: 100%;      // 圆形头像
 * {
   margin: 0;
   padding: 0;
-  box-sizing: border-box;   /* 关键：让 width 包含 padding 和 border，布局更直观 */
+  box-sizing: border-box; /* 关键：让 width 包含 padding 和 border，布局更直观 */
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   color: #303133;
   line-height: 1.5;
@@ -553,6 +562,7 @@ git commit -m "feat(styles): 新增样式库与设计 token"
 **目标：** 把团队通用工具函数（日期格式化、axios 封装等）集中到一个 npm 包，避免每个项目都 copy 一份。
 
 **Files:**
+
 - Create: `packages/utils/package.json`
 - Create: `packages/utils/vite.config.js`
 - Create: `packages/utils/src/index.js`
@@ -592,38 +602,38 @@ mkdir -p packages/utils/src
 
 **字段解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"type": "module"` | 整个包默认用 ESM（import/export），而不是 CommonJS（require） |
-| `"main"` | CommonJS 入口（老规范，`require('@my/utils')` 走这里） |
-| `"module"` | ESM 入口（现代打包工具如 Vite/Webpack 走这里） |
-| `"exports"` | **现代规范**，优先级最高。`import` 走 ESM，`require` 走 UMD |
-| `"files": ["dist"]` | 发布时只包含 `dist/`，源码不入库 |
+| 字段                   | 作用                                                                     |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `"type": "module"`     | 整个包默认用 ESM（import/export），而不是 CommonJS（require）            |
+| `"main"`               | CommonJS 入口（老规范，`require('@my/utils')` 走这里）                   |
+| `"module"`             | ESM 入口（现代打包工具如 Vite/Webpack 走这里）                           |
+| `"exports"`            | **现代规范**，优先级最高。`import` 走 ESM，`require` 走 UMD              |
+| `"files": ["dist"]`    | 发布时只包含 `dist/`，源码不入库                                         |
 | `"sideEffects": false` | 告诉打包工具"本包没有副作用"，使用方可以放心 tree-shaking 掉没用到的函数 |
-| `"scripts.build"` | 用 Vite 库模式打包 |
-| `"scripts.dev"` | watch 模式，文件改了自动重新打包（给 monorepo 内其他包热更新用） |
+| `"scripts.build"`      | 用 Vite 库模式打包                                                       |
+| `"scripts.dev"`        | watch 模式，文件改了自动重新打包（给 monorepo 内其他包热更新用）         |
 
 ### Step 3: 写 `packages/utils/vite.config.js`
 
 ```js
-import { defineConfig } from 'vite'
+import { defineConfig } from "vite";
 
 // Vite 库模式配置
 // 区别于应用模式（输出 html + chunks），库模式输出可复用的 JS 模块
 export default defineConfig({
   build: {
     lib: {
-      entry: 'src/index.js',                              // 打包入口
-      name: 'MyUtils',                                   // UMD 全局变量名（<script> 引入时挂到 window.MyUtils）
-      fileName: (format) => `index.${format}.js`         // 输出文件名：index.es.js / index.umd.js
+      entry: "src/index.js", // 打包入口
+      name: "MyUtils", // UMD 全局变量名（<script> 引入时挂到 window.MyUtils）
+      fileName: (format) => `index.${format}.js` // 输出文件名：index.es.js / index.umd.js
     },
     rollupOptions: {
       output: {
-        exports: 'named'   // 使用命名导出（export { foo }），而不是 default 导出
+        exports: "named" // 使用命名导出（export { foo }），而不是 default 导出
       }
     }
   }
-})
+});
 ```
 
 **说明：** utils 库不依赖 Vue，所以 `external` 不需要排除 vue。axios 会被打进包里（使用方装了 `@my/utils` 就不需要再装 axios）。
@@ -641,19 +651,19 @@ export default defineConfig({
  *   formatDate(new Date(), 'YYYY-MM-DD')           // '2026-06-24'
  *   formatDate(Date.now(), 'YYYY年MM月DD日 HH:mm')  // '2026年06月24日 14:30'
  */
-export function formatDate(date, fmt = 'YYYY-MM-DD HH:mm:ss') {
-  const d = new Date(date)
-  if (isNaN(d.getTime())) return ''   // Invalid Date 兜底
+export function formatDate(date, fmt = "YYYY-MM-DD HH:mm:ss") {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return ""; // Invalid Date 兜底
 
   const map = {
     YYYY: d.getFullYear(),
-    MM: String(d.getMonth() + 1).padStart(2, '0'),   // 月份从 0 开始，+1；padStart 补零
-    DD: String(d.getDate()).padStart(2, '0'),
-    HH: String(d.getHours()).padStart(2, '0'),
-    mm: String(d.getMinutes()).padStart(2, '0'),     // 注意小写 mm = 分钟
-    ss: String(d.getSeconds()).padStart(2, '0')
-  }
-  return fmt.replace(/YYYY|MM|DD|HH|mm|ss/g, (key) => map[key])
+    MM: String(d.getMonth() + 1).padStart(2, "0"), // 月份从 0 开始，+1；padStart 补零
+    DD: String(d.getDate()).padStart(2, "0"),
+    HH: String(d.getHours()).padStart(2, "0"),
+    mm: String(d.getMinutes()).padStart(2, "0"), // 注意小写 mm = 分钟
+    ss: String(d.getSeconds()).padStart(2, "0")
+  };
+  return fmt.replace(/YYYY|MM|DD|HH|mm|ss/g, (key) => map[key]);
 }
 
 /**
@@ -666,18 +676,18 @@ export function formatDate(date, fmt = 'YYYY-MM-DD HH:mm:ss') {
  *   formatThousand(12345)         // '12,345'
  */
 export function formatThousand(num) {
-  if (num == null || num === '') return ''
-  const parts = String(num).split('.')   // 拆分整数和小数部分
+  if (num == null || num === "") return "";
+  const parts = String(num).split("."); // 拆分整数和小数部分
   // 正则解释：\B 非单词边界，(?=(\d{3})+(?!\d)) 后面每三位一组且组后非数字
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-  return parts.join('.')
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.join(".");
 }
 ```
 
 ### Step 5: 写 `src/request.js`
 
 ```js
-import axios from 'axios'
+import axios from "axios";
 
 /**
  * 创建预配置的 axios 实例
@@ -695,19 +705,19 @@ import axios from 'axios'
  */
 export function createRequest(options = {}) {
   const instance = axios.create({
-    baseURL: options.baseURL || '/',
+    baseURL: options.baseURL || "/",
     timeout: options.timeout || 15000
-  })
+  });
 
   // 请求拦截器：可在此加 token、改 header
   instance.interceptors.request.use(
     (config) => {
       // const token = localStorage.getItem('token')
       // if (token) config.headers.Authorization = `Bearer ${token}`
-      return config
+      return config;
     },
     (error) => Promise.reject(error)
-  )
+  );
 
   // 响应拦截器：直接返回 response.data，调用方不用每次写 res.data.data
   instance.interceptors.response.use(
@@ -715,11 +725,11 @@ export function createRequest(options = {}) {
     (error) => {
       // 统一错误处理（如 401 跳登录）
       // if (error.response?.status === 401) router.push('/login')
-      return Promise.reject(error)
+      return Promise.reject(error);
     }
-  )
+  );
 
-  return instance
+  return instance;
 }
 ```
 
@@ -728,8 +738,8 @@ export function createRequest(options = {}) {
 ```js
 // 统一出口：使用方 import { formatDate, createRequest } from '@my/utils'
 // 这里重新导出，让包内部结构对外部透明
-export { formatDate, formatThousand } from './format.js'
-export { createRequest } from './request.js'
+export { formatDate, formatThousand } from "./format.js";
+export { createRequest } from "./request.js";
 ```
 
 ### Step 7: 安装 axios 作为 utils 的依赖
@@ -772,6 +782,7 @@ git commit -m "feat(utils): 新增方法库（format、request）"
 **目标：** 搭建 Vue 3 组件库骨架，含一个示例 Button 组件，能被 Vue 应用 `app.use()` 安装。
 
 **Files:**
+
 - Create: `packages/components/package.json`
 - Create: `packages/components/vite.config.js`
 - Create: `packages/components/src/index.js`
@@ -820,45 +831,46 @@ mkdir -p packages/components/src/button
 
 **关键字段解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `"exports"./dist/style.css` | 额外导出 CSS 文件路径，使用方 `import '@my/components/dist/style.css'` |
-| `"sideEffects": ["**/*.css"]` | **重要**：CSS 文件有副作用（import 就会注入样式），不能被 tree-shake 掉。否则按需引入时样式会丢失 |
-| `"peerDependencies.vue"` | **关键**：Vue 放 peer，由使用方提供。否则组件库会自己装一份 Vue，和应用的 Vue 实例冲突（指令、响应式都坏） |
-| `"dependencies.@my/utils": "workspace:*"` | 引用本地 workspace 包。`workspace:*` 表示"用 workspace 里的版本"，发布时 changesets 会自动替换成真实版本号 |
-| `"dependencies.@my/styles": "workspace:*"` | 同上 |
+| 字段                                       | 作用                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `"exports"./dist/style.css`                | 额外导出 CSS 文件路径，使用方 `import '@my/components/dist/style.css'`                                     |
+| `"sideEffects": ["**/*.css"]`              | **重要**：CSS 文件有副作用（import 就会注入样式），不能被 tree-shake 掉。否则按需引入时样式会丢失          |
+| `"peerDependencies.vue"`                   | **关键**：Vue 放 peer，由使用方提供。否则组件库会自己装一份 Vue，和应用的 Vue 实例冲突（指令、响应式都坏） |
+| `"dependencies.@my/utils": "workspace:*"`  | 引用本地 workspace 包。`workspace:*` 表示"用 workspace 里的版本"，发布时 changesets 会自动替换成真实版本号 |
+| `"dependencies.@my/styles": "workspace:*"` | 同上                                                                                                       |
 
 ### Step 3: 写 `packages/components/vite.config.js`
 
 ```js
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
-  plugins: [vue()],   // 让 Vite 能编译 .vue 单文件组件
+  plugins: [vue()], // 让 Vite 能编译 .vue 单文件组件
   build: {
     lib: {
-      entry: 'src/index.js',
-      name: 'MyComponents',                            // UMD 全局变量名
+      entry: "src/index.js",
+      name: "MyComponents", // UMD 全局变量名
       fileName: (format) => `index.${format}.js`
     },
     rollupOptions: {
       // external：这些依赖不打包进产物，由使用方提供
-      external: ['vue'],
+      external: ["vue"],
       output: {
-        globals: { vue: 'Vue' },                       // UMD 模式下 vue 的全局变量名
-        exports: 'named',
+        globals: { vue: "Vue" }, // UMD 模式下 vue 的全局变量名
+        exports: "named",
         // 固定 CSS 产物文件名为 style.css
         // Vite 库模式下 CSS 默认以包名命名（@my/components → components.css）
         // 这里把所有 .css 资源统一改名为 style.css，使用方就能稳定 import '@my/components/dist/style.css'
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name && assetInfo.name.endsWith('.css')) return 'style.css'
-          return assetInfo.name
+          if (assetInfo.name && assetInfo.name.endsWith(".css"))
+            return "style.css";
+          return assetInfo.name;
         }
       }
     }
   }
-})
+});
 ```
 
 **为什么 `external: ['vue']`：** 因为 Vue 是 peerDependencies，使用方已经装了。如果再打包进组件库，产物会很大，而且会出现两个 Vue 实例导致各种诡异问题。
@@ -888,19 +900,19 @@ defineProps({
   // type：按钮类型，控制颜色
   type: {
     type: String,
-    default: 'default'   // default | primary | success | warning | danger
+    default: "default" // default | primary | success | warning | danger
   },
   // disabled：是否禁用
   disabled: {
     type: Boolean,
     default: false
   }
-})
+});
 
 // defineEmits：声明组件会触发的事件
-const emit = defineEmits(['click'])
+const emit = defineEmits(["click"]);
 function handleClick(e) {
-  emit('click', e)
+  emit("click", e);
 }
 </script>
 
@@ -929,10 +941,26 @@ function handleClick(e) {
 }
 
 /* 类型变体 */
-.my-btn--primary { background: #409eff; border-color: #409eff; color: #fff; }
-.my-btn--success { background: #67c23a; border-color: #67c23a; color: #fff; }
-.my-btn--warning { background: #e6a23c; border-color: #e6a23c; color: #fff; }
-.my-btn--danger  { background: #f56c6c; border-color: #f56c6c; color: #fff; }
+.my-btn--primary {
+  background: #409eff;
+  border-color: #409eff;
+  color: #fff;
+}
+.my-btn--success {
+  background: #67c23a;
+  border-color: #67c23a;
+  color: #fff;
+}
+.my-btn--warning {
+  background: #e6a23c;
+  border-color: #e6a23c;
+  color: #fff;
+}
+.my-btn--danger {
+  background: #f56c6c;
+  border-color: #f56c6c;
+  color: #fff;
+}
 
 /* 禁用状态 */
 .my-btn.is-disabled {
@@ -944,15 +972,15 @@ function handleClick(e) {
 ### Step 6: 写 `src/button/index.js`
 
 ```js
-import Button from './Button.vue'
+import Button from "./Button.vue";
 
 // 给组件加一个 install 方法，让它能被 app.use(Button) 注册
 // 这是 Vue 插件规范：app.use(plugin) 会调用 plugin.install(app)
 Button.install = (app) => {
-  app.component(Button.name || 'MyButton', Button)
-}
+  app.component(Button.name || "MyButton", Button);
+};
 
-export default Button
+export default Button;
 ```
 
 **为什么需要 `install`：** Vue 的 `app.use()` 接受一个对象或函数，如果是对象会调用它的 `install` 方法。这样使用方就可以 `app.use(Components)` 一次性注册所有组件，也可以 `app.use(Button)` 只注册一个。
@@ -960,23 +988,23 @@ export default Button
 ### Step 7: 写 `src/index.js`（统一注册与导出）
 
 ```js
-import Button from './button/index.js'
+import Button from "./button/index.js";
 
 // 把所有组件收集起来
-const components = [Button]
+const components = [Button];
 
 // 整个组件库的 install 方法
 // 使用方：app.use(Components) → 全部注册
 export const install = (app) => {
-  components.forEach((c) => app.use(c))
-}
+  components.forEach((c) => app.use(c));
+};
 
 // 默认导出：带 install 方法的对象，可被 app.use() 直接使用
-export default { install }
+export default { install };
 
 // 命名导出：支持按需引入
 // 使用方：import { Button } from '@my/components'
-export { Button }
+export { Button };
 ```
 
 ### Step 8: 安装 Vue 编译依赖
@@ -1010,6 +1038,7 @@ pnpm --filter @my/components build
 ```
 
 **预期：** `packages/components/dist/` 下生成三个文件：
+
 - `index.es.js`（ESM 产物）
 - `index.umd.js`（UMD 产物）
 - `style.css`（提取出的样式）
@@ -1067,6 +1096,7 @@ Cached:    0 cached, 2 total          ← 首次全部未命中
 ```
 
 **关键观察：**
+
 - 只有 `@my/utils` 和 `@my/components` 两个包跑了构建 —— 因为 `eslint-config`、`styles` 的 `package.json` 里没有 `build` 脚本，turbo 直接跳过（不计入 `Tasks` 总数）
 - `@my/components` 在 `@my/utils` 之后构建 —— `dependsOn: ["^build"]` 让它先等依赖项构建完
 
@@ -1093,11 +1123,11 @@ Cached:    2 cached, 2 total      ← ★ 真正的命中指标
 
 **判断缓存命中的可靠指标（三选一即可）：**
 
-| 指标 | 命中缓存 | 未命中 |
-|------|---------|--------|
-| 末尾 `Cached:` 行 | `2 cached, 2 total` | `0 cached, 2 total` |
-| 末尾横幅 | `>>> FULL TURBO` | 不出现 |
-| 总耗时 | 毫秒级（通常 < 50ms） | 秒级（接近首次） |
+| 指标              | 命中缓存              | 未命中              |
+| ----------------- | --------------------- | ------------------- |
+| 末尾 `Cached:` 行 | `2 cached, 2 total`   | `0 cached, 2 total` |
+| 末尾横幅          | `>>> FULL TURBO`      | 不出现              |
+| 总耗时            | 毫秒级（通常 < 50ms） | 秒级（接近首次）    |
 
 ### Step 3.5: 用 `--output-logs` 看干净的缓存输出（可选）
 
@@ -1129,6 +1159,7 @@ pnpm build
 ```
 
 **预期：**
+
 - `@my/utils:build` 重新构建（输入变了）→ `Cached: 1 cached, 2 total`
 - `@my/components:build` 也重新构建（依赖 utils，`^build` 让下游跟着重建）
 - 两者的 `Cached` 都是 `0`，没有 `FULL TURBO` 横幅
@@ -1160,6 +1191,7 @@ sed -i '' -e '$d' packages/utils/src/format.js   # macOS
 **目标：** 搭一个最小 Vue 应用，引用 workspace 里的 `@my/*` 包，开发组件时在这里实时调试 HMR。
 
 **Files:**
+
 - Create: `playground/package.json`
 - Create: `playground/index.html`
 - Create: `playground/src/main.js`
@@ -1207,7 +1239,8 @@ mkdir -p playground/src
 > ⚠ pnpm 的 `node_modules` 是**严格隔离**的，不会像 npm/yarn 那样把根目录的依赖"穿透"给子包。所以即使根目录装了 vite，playground 不显式声明也 import 不到，会报 `Could not resolve '@vitejs/plugin-vue'`。
 >
 > 如果忘了声明，事后补救：`pnpm --filter @my/playground add -D vite @vitejs/plugin-vue sass-embedded`
-```
+
+````
 
 **字段解释：**
 
@@ -1231,38 +1264,38 @@ export default defineConfig({
     port: 5173    // 默认端口，被占用会自动换
   }
 })
-```
+````
 
 ### Step 4: 写 `index.html`
 
 ```html
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Playground - @my/components</title>
-</head>
-<body>
-  <!-- Vue 应用挂载点 -->
-  <div id="app"></div>
-  <!-- 入口脚本，type=module 表示用 ESM -->
-  <script type="module" src="/src/main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Playground - @my/components</title>
+  </head>
+  <body>
+    <!-- Vue 应用挂载点 -->
+    <div id="app"></div>
+    <!-- 入口脚本，type=module 表示用 ESM -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
 ```
 
 ### Step 5: 写 `src/main.js`
 
 ```js
-import { createApp } from 'vue'
-import App from './App.vue'
-import MyComponents from '@my/components'   // 引入本地组件库（软链）
-import '@my/styles'                          // 引入全局样式
+import { createApp } from "vue";
+import App from "./App.vue";
+import MyComponents from "@my/components"; // 引入本地组件库（软链）
+import "@my/styles"; // 引入全局样式
 
-const app = createApp(App)
-app.use(MyComponents)                         // 全局注册所有组件
-app.mount('#app')
+const app = createApp(App);
+app.use(MyComponents); // 全局注册所有组件
+app.mount("#app");
 ```
 
 ### Step 6: 写 `src/App.vue`
@@ -1285,15 +1318,15 @@ app.mount('#app')
 </template>
 
 <script setup>
-import { Button as MyButton } from '@my/components'   // 按需引入
-import { formatDate, formatThousand } from '@my/utils'
-import { ref } from 'vue'
+import { Button as MyButton } from "@my/components"; // 按需引入
+import { formatDate, formatThousand } from "@my/utils";
+import { ref } from "vue";
 
-const today = ref(formatDate(new Date()))
-const money = ref(formatThousand(1234567.89))
+const today = ref(formatDate(new Date()));
+const money = ref(formatThousand(1234567.89));
 
 function onClick() {
-  alert('clicked')
+  alert("clicked");
 }
 </script>
 
@@ -1325,6 +1358,7 @@ pnpm --filter @my/playground dev
 ```
 
 **预期：**
+
 - 终端显示 `Local: http://localhost:5173/`
 - 浏览器自动打开（或手动打开）
 - 看到 4 个不同颜色的按钮 + 日期 + 千分位数字
@@ -1355,6 +1389,7 @@ git commit -m "feat(playground): 新增本地调试项目"
 **目标：** 给组件库搭一个对外文档站，团队成员查阅组件 API 和 demo。
 
 **Files:**
+
 - Create: `docs/package.json`
 - Create: `docs/.vitepress/config.js`
 - Create: `docs/.vitepress/theme/index.js`
@@ -1371,12 +1406,12 @@ mkdir -p docs/.vitepress/theme docs/components docs/guide
 
 **目录约定：**
 
-| 目录 | 作用 |
-|------|------|
-| `docs/` | 文档根目录，VitePress 默认从这里启动 |
-| `docs/.vitepress/` | VitePress 配置和主题 |
-| `docs/components/` | 组件文档（每个组件一个 md） |
-| `docs/guide/` | 指南类文档 |
+| 目录               | 作用                                 |
+| ------------------ | ------------------------------------ |
+| `docs/`            | 文档根目录，VitePress 默认从这里启动 |
+| `docs/.vitepress/` | VitePress 配置和主题                 |
+| `docs/components/` | 组件文档（每个组件一个 md）          |
+| `docs/guide/`      | 指南类文档                           |
 
 ### Step 2: 写 `docs/package.json`
 
@@ -1411,35 +1446,35 @@ mkdir -p docs/.vitepress/theme docs/components docs/guide
 ### Step 3: 写 `.vitepress/config.js`
 
 ```js
-import { defineConfig } from 'vitepress'
+import { defineConfig } from "vitepress";
 
 // VitePress 站点配置
 export default defineConfig({
-  title: 'Team UI',                // 浏览器标签 + 站点标题
-  description: '团队公共组件库文档',  // SEO 描述
+  title: "Team UI", // 浏览器标签 + 站点标题
+  description: "团队公共组件库文档", // SEO 描述
   themeConfig: {
     // 顶部导航
     nav: [
-      { text: '指南', link: '/guide/quickstart' },
-      { text: '组件', link: '/components/button' }
+      { text: "指南", link: "/guide/quickstart" },
+      { text: "组件", link: "/components/button" }
     ],
     // 侧边栏（按目录分组）
     sidebar: {
-      '/guide/': [
+      "/guide/": [
         {
-          text: '开始',
-          items: [{ text: '快速上手', link: '/guide/quickstart' }]
+          text: "开始",
+          items: [{ text: "快速上手", link: "/guide/quickstart" }]
         }
       ],
-      '/components/': [
+      "/components/": [
         {
-          text: '基础组件',
-          items: [{ text: 'Button 按钮', link: '/components/button' }]
+          text: "基础组件",
+          items: [{ text: "Button 按钮", link: "/components/button" }]
         }
       ]
     }
   }
-})
+});
 ```
 
 ### Step 4: 写主题注册文件 `.vitepress/theme/index.js`
@@ -1447,17 +1482,17 @@ export default defineConfig({
 ```js
 // 继承 VitePress 默认主题，并注入我们的组件库
 // 这样所有 md 文档里都能直接用 <MyButton>
-import DefaultTheme from 'vitepress/theme'
-import MyComponents from '@my/components'
-import '@my/styles'
-import './styles.css'
+import DefaultTheme from "vitepress/theme";
+import MyComponents from "@my/components";
+import "@my/styles";
+import "./styles.css";
 
 export default {
-  extends: DefaultTheme,             // 继承默认主题（导航、侧边栏等）
+  extends: DefaultTheme, // 继承默认主题（导航、侧边栏等）
   enhanceApp(app) {
-    app.use(MyComponents)            // 注册组件库
+    app.use(MyComponents); // 注册组件库
   }
-}
+};
 ```
 
 **`enhanceApp` 是什么：** VitePress 提供的钩子，在 Vue 应用创建后调用。在这里 `app.use()` 注册插件/组件，所有 md 文档渲染时都能用。
@@ -1506,20 +1541,20 @@ pnpm add @my/components @my/utils @my/styles
 ## 完整引入
 
 ```js
-import { createApp } from 'vue'
-import App from './App.vue'
-import MyComponents from '@my/components'
-import '@my/styles'
+import { createApp } from "vue";
+import App from "./App.vue";
+import MyComponents from "@my/components";
+import "@my/styles";
 
-const app = createApp(App)
-app.use(MyComponents)
-app.mount('#app')
+const app = createApp(App);
+app.use(MyComponents);
+app.mount("#app");
 ```
 
 ## 按需引入
 
 ```js
-import { Button } from '@my/components'
+import { Button } from "@my/components";
 ```
 ````
 
@@ -1543,7 +1578,7 @@ import { Button } from '@my/components'
 </template>
 
 <script setup>
-import { Button as MyButton } from '@my/components'
+import { Button as MyButton } from "@my/components";
 </script>
 ```
 
@@ -1555,7 +1590,7 @@ import { Button as MyButton } from '@my/components'
 </template>
 
 <script setup>
-import { Button as MyButton } from '@my/components'
+import { Button as MyButton } from "@my/components";
 </script>
 ```
 
@@ -1563,15 +1598,15 @@ import { Button as MyButton } from '@my/components'
 
 ### Props
 
-| 属性 | 说明 | 类型 | 默认值 |
-|------|------|------|--------|
-| type | 类型 | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger'` | `'default'` |
-| disabled | 是否禁用 | `boolean` | `false` |
+| 属性     | 说明     | 类型                                                           | 默认值      |
+| -------- | -------- | -------------------------------------------------------------- | ----------- |
+| type     | 类型     | `'default' \| 'primary' \| 'success' \| 'warning' \| 'danger'` | `'default'` |
+| disabled | 是否禁用 | `boolean`                                                      | `false`     |
 
 ### Events
 
-| 事件 | 说明 | 回调参数 |
-|------|------|----------|
+| 事件  | 说明       | 回调参数                  |
+| ----- | ---------- | ------------------------- |
 | click | 点击时触发 | `(e: MouseEvent) => void` |
 ````
 
@@ -1590,6 +1625,7 @@ pnpm --filter @my/docs dev
 ```
 
 **预期：**
+
 - 浏览器打开 `http://localhost:5173`
 - 首页显示 hero 卡片（Team UI 标题 + 两个按钮）
 - 点击导航 → 组件 → Button，看到真实可点击的按钮 demo
@@ -1609,6 +1645,7 @@ git commit -m "feat(docs): 新增 VitePress 文档站与 Button 文档"
 **目标：** 接入 changesets，让版本号管理和发布变成一条命令搞定，自动处理多包联动版本。
 
 **Files:**
+
 - Modify: `.changeset/config.json`
 
 ### Step 1: 安装 changesets
@@ -1645,20 +1682,21 @@ pnpm changeset init
 
 **字段逐个解释：**
 
-| 字段 | 作用 |
-|------|------|
-| `changelog` | 用 changesets 内置的 changelog 生成器（自动生成 CHANGELOG.md） |
-| `commit`: false | 改动后不自动 git commit（手动控制） |
-| `fixed` | 空数组 —— 不强制多个包版本同步（如不要求 utils 和 components 版本完全一致） |
-| `linked` | 空数组 —— 不联动版本（如不要求 A 升级时 B 也升级） |
-| `access: "restricted"` | **关键**：发布的包是私有的（restricted），不公开 |
-| `baseBranch: "develop"` | 主分支名，changesets 据此判断哪些是新增改动。**必须填仓库里真实存在的分支**，否则 `pnpm changeset` 启动时会 warn `Failed to find where HEAD diverged from "xxx"`，所有包都会被标成 "unchanged"。`pnpm changeset init` 默认填 `master`，按你团队的实际集成分支改（git-flow 用 `develop`，github-flow 用 `main`/`master`） |
-| `updateInternalDependencies: "patch"` | 当 A 依赖 B 且 B 升级时，A 的 patch 版自动 +1 |
-| `ignore` | 这些包不参与发布（playground 和 docs 是内部用的） |
+| 字段                                  | 作用                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changelog`                           | 用 changesets 内置的 changelog 生成器（自动生成 CHANGELOG.md）                                                                                                                                                                                                                                                           |
+| `commit`: false                       | 改动后不自动 git commit（手动控制）                                                                                                                                                                                                                                                                                      |
+| `fixed`                               | 空数组 —— 不强制多个包版本同步（如不要求 utils 和 components 版本完全一致）                                                                                                                                                                                                                                              |
+| `linked`                              | 空数组 —— 不联动版本（如不要求 A 升级时 B 也升级）                                                                                                                                                                                                                                                                       |
+| `access: "restricted"`                | **关键**：发布的包是私有的（restricted），不公开                                                                                                                                                                                                                                                                         |
+| `baseBranch: "develop"`               | 主分支名，changesets 据此判断哪些是新增改动。**必须填仓库里真实存在的分支**，否则 `pnpm changeset` 启动时会 warn `Failed to find where HEAD diverged from "xxx"`，所有包都会被标成 "unchanged"。`pnpm changeset init` 默认填 `master`，按你团队的实际集成分支改（git-flow 用 `develop`，github-flow 用 `main`/`master`） |
+| `updateInternalDependencies: "patch"` | 当 A 依赖 B 且 B 升级时，A 的 patch 版自动 +1                                                                                                                                                                                                                                                                            |
+| `ignore`                              | 这些包不参与发布（playground 和 docs 是内部用的）                                                                                                                                                                                                                                                                        |
 
 ### Step 4: 确认可发布包没有 private 字段
 
 检查这 4 个包的 `package.json`，**不能有** `"private": true`：
+
 - `packages/components/package.json`
 - `packages/utils/package.json`
 - `packages/styles/package.json`
@@ -1675,6 +1713,7 @@ pnpm changeset
 ```
 
 **交互流程：**
+
 1. 用空格勾选 `@my/components`（你想发布的包）
 2. 回车确认
 3. 选改动级别：`patch`（修 bug）/ `minor`（新功能）/ `major`（破坏性）
@@ -1693,6 +1732,7 @@ pnpm run version
 > `pnpm version` 是 pnpm/npm 的内置命令（mirror 自 `npm version`），会打印 node、v8、openssl 等一堆依赖版本，根本不会触发 `package.json` 里 `scripts.version` 这个脚本。和 `pnpm install`、`pnpm test`、`pnpm publish` 一样是被 pnpm 保留的字段，必须用 `pnpm run` 显式调用。
 
 **会发生什么：**
+
 - 读取 `.changeset/` 下所有 md 文件
 - 根据记录自动 bump 对应包的 `version`
 - 在对应包目录生成/更新 `CHANGELOG.md`
@@ -1857,8 +1897,8 @@ pnpm add @my/components @my/utils
 写个最小的 main.js 验证：
 
 ```js
-import { Button } from '@my/components'
-console.log(Button)
+import { Button } from "@my/components";
+console.log(Button);
 ```
 
 如果输出了 Button 组件对象，说明整条 发布 → 存储 → 消费 链路通了。
@@ -1871,13 +1911,13 @@ console.log(Button)
 
 #### 7.9 常见问题
 
-| 现象 | 原因 | 解决 |
-|------|------|------|
-| `npm ERR! need auth` / 401 | 没登录或 token 过期 | 重新 `npm adduser --registry=http://localhost:4873` |
-| `Cannot publish over existing version` | 同一版本号已发布过 | 改代码后再 `pnpm changeset` 走流程，或手动改 `package.json` 的 version |
-| 发布到公共 npm 而不是 Verdaccio | `.npmrc` 里没有 `@my:registry` 行 | 检查项目根 `.npmrc`，补上 `@my:registry=http://localhost:4873` |
-| `pnpm install` 时 `vue` 也去 Verdaccio 找 | scope 写错（写成不带 `@` 的全包） | 只能按 scope 区分，公共包仍走默认源，别加 `registry=` 全局覆盖 |
-| Verdaccio 页面打开是空白 | 服务没起来 / 端口被占 | 看启动日志报错；或换端口 `verdaccio --listen 4000` |
+| 现象                                      | 原因                              | 解决                                                                   |
+| ----------------------------------------- | --------------------------------- | ---------------------------------------------------------------------- |
+| `npm ERR! need auth` / 401                | 没登录或 token 过期               | 重新 `npm adduser --registry=http://localhost:4873`                    |
+| `Cannot publish over existing version`    | 同一版本号已发布过                | 改代码后再 `pnpm changeset` 走流程，或手动改 `package.json` 的 version |
+| 发布到公共 npm 而不是 Verdaccio           | `.npmrc` 里没有 `@my:registry` 行 | 检查项目根 `.npmrc`，补上 `@my:registry=http://localhost:4873`         |
+| `pnpm install` 时 `vue` 也去 Verdaccio 找 | scope 写错（写成不带 `@` 的全包） | 只能按 scope 区分，公共包仍走默认源，别加 `registry=` 全局覆盖         |
+| Verdaccio 页面打开是空白                  | 服务没起来 / 端口被占             | 看启动日志报错；或换端口 `verdaccio --listen 4000`                     |
 
 ---
 
@@ -1886,6 +1926,7 @@ console.log(Button)
 **目标：** 让所有子包都跑 ESLint，统一代码风格。
 
 **Files:**
+
 - Create: 根目录 `.eslintrc.cjs`
 - Modify: 各包 `package.json` 加 lint 脚本
 
@@ -1896,8 +1937,8 @@ console.log(Button)
 // 直接继承我们写的 @my/eslint-config
 module.exports = {
   root: true,
-  extends: ['@my/eslint-config']
-}
+  extends: ["@my/eslint-config"]
+};
 ```
 
 **为什么用 `.cjs` 后缀：** 因为根 `package.json` 设了 `"type": "module"`，`.js` 会被当 ESM。ESLint 配置用 CommonJS 写更稳，所以加 `.cjs`。
@@ -1911,6 +1952,7 @@ module.exports = {
 ```
 
 **命令解释：**
+
 - `eslint .` —— 从当前目录开始检查
 - `--ext .js,.vue` —— 检查这些后缀的文件
 - `--fix` —— 自动修复能修的（如缩进、引号）
@@ -2012,6 +2054,118 @@ pnpm changeset       # 记录变更
 pnpm run version     # bump 版本（必须 run，pnpm version 是内置命令）
 pnpm release         # 构建 + 发布
 ```
+
+---
+
+## Task 13: 配置 Git 钩子（husky + lint-staged）
+
+**目标：** `git commit` 时自动**只对本次暂存的文件**跑 ESLint 和 Prettier，不合规、没格式化的代码进不了仓库。
+
+**Files:**
+
+- Modify: `package.json`
+- Modify: `.husky/pre-commit`
+- Create: `lint-staged.config.mjs`
+
+### 核心概念：husky 和 lint-staged 各干什么？
+
+**husky —— Git hooks 的"安装器"。** Git 本身支持钩子（commit 前触发 `pre-commit`、push 前触发 `pre-push` 等），但钩子文件存在 `.git/hooks/` 里，**不会随仓库提交**，团队每个人都得手动配一遍。husky 做两件事：
+
+1. 把钩子定义放到项目根的 `.husky/` 目录（入库，全员共享）
+2. 把 Git 的 `core.hooksPath` 指到这个目录（真正生效）
+
+**lint-staged —— 只检查"本次要提交的文件"。** 如果 pre-commit 里直接写 `pnpm lint` 有两个问题：
+
+- 全仓库 lint，慢
+- `--fix` 会顺手改掉**别人正在改、还没打算提交**的文件，污染工作区
+
+lint-staged 只取 `git diff --staged` 出来的文件，按 glob 匹配后逐个跑配置的命令，改完自动 `git add` 回暂存区。两者是标准搭配：husky 负责"commit 时触发"，lint-staged 负责"只碰暂存文件"。
+
+### Step 1: 安装依赖
+
+```bash
+pnpm add -Dw husky lint-staged
+```
+
+### Step 2: 启用 husky
+
+```bash
+pnpm exec husky init
+```
+
+**会发生什么：**
+
+1. `package.json` 的 `scripts` 里自动加 `"prepare": "husky"` —— **关键**：`prepare` 是 npm 生命周期钩子，任何人（包括新 clone 仓库的同事）跑 `pnpm install` 时都会自动执行，把 Git 钩子装好，无需任何手动步骤
+2. 生成 `.husky/pre-commit`，内容是占位命令 `npm test`
+3. 生成 `.husky/_/` 目录 —— husky 的运行时脚本，已被它内置的 `.gitignore` 忽略，不用管也不用提交
+
+> ⚠️ `husky init` 写入的 `npm test` 只是占位。根 `package.json` 没有 `test` 脚本，不改掉它**每次 commit 都会失败**。下一步就是改它。
+
+### Step 3: 改 `.husky/pre-commit`
+
+```sh
+pnpm exec lint-staged
+```
+
+husky v9 的钩子文件就是一行 shell 命令，不需要旧版那种 `#!/usr/bin/env sh` + source husky.sh 的模板（v9 已内置处理）。
+
+### Step 4: 创建 `lint-staged.config.mjs`
+
+在项目根创建：
+
+```js
+// lint-staged 配置：key 是 glob，value 是要对匹配文件执行的命令数组
+// @type 注释给 IDE 提供类型补全（不用装额外依赖）
+/** @type {import('lint-staged').Configuration} */
+export default {
+  "*.{js,mjs,cjs,vue}": ["eslint --fix", "prettier --write"],
+  "*.{css,scss,md,json,yaml}": ["prettier --write"]
+};
+```
+
+**为什么要独立文件而不是写在 `package.json` 里：** lint-staged 两种写法都支持，但独立配置文件有三个好处——package.json 保持干净（配置和清单分离）、支持 JS 写法（能写注释、能按条件生成配置）、`.mjs` 后缀显式声明 ESM 不受根 package.json 的 `type` 字段影响。
+
+**配置解释：**
+
+| glob 匹配                   | 命令               | 作用                                                     |
+| --------------------------- | ------------------ | -------------------------------------------------------- |
+| `*.{js,mjs,cjs,vue}`        | `eslint --fix`     | 修代码质量问题（未定义变量、未使用变量等），修不了就报错 |
+| 同上                        | `prettier --write` | 统一格式（缩进、引号）。先 eslint 后 prettier，顺序别反  |
+| `*.{css,scss,md,json,yaml}` | `prettier --write` | 非 JS 文件只需要格式化                                   |
+
+两点说明：
+
+- 这里给 eslint **不带** `--ext`——lint-staged 会把匹配到的文件名直接作为参数传给命令，显式传文件时 `--ext` 无效（它只对目录扫描有意义）。这和 Task 11 各包 lint 脚本里的 `eslint . --ext .js,.vue --fix` 不冲突，只是两种调用方式
+- 任何一条命令以非零退出码结束，整个 commit 就会中止；改完问题重新 `git add` 再提交
+
+### Step 5: 验证钩子生效
+
+```bash
+# 故意追加一个未定义变量（no-undef 是 error 级别）
+echo "console.log(undefinedVar)" >> packages/utils/src/format.js
+git add packages/utils/src/format.js
+git commit -m "test: 验证 husky"
+```
+
+**预期：** ESLint 报 `no-undef`，commit 被拦截。清掉再提交就能过：
+
+```bash
+sed -i '' -e '$d' packages/utils/src/format.js   # macOS
+# sed -i -e '$d' packages/utils/src/format.js    # Linux
+git add packages/utils/src/format.js
+git commit -m "chore: 接入 husky + lint-staged 提交钩子"
+```
+
+> 注意验证要用 error 级别的规则（如 `no-undef`）。我们 `@my/eslint-config` 里把 `no-unused-vars` 设成了 `warn`，warning 不会让命令失败，拦不住 commit。
+
+### 常见问题
+
+| 现象                         | 原因                           | 解决                                                |
+| ---------------------------- | ------------------------------ | --------------------------------------------------- |
+| commit 直接过了，钩子没触发  | 钩子没装上（`prepare` 没跑过） | `pnpm exec husky` 手动装一次，或重跑 `pnpm install` |
+| commit 一直被拦，报错看不清  | lint-staged 把输出吞了         | 单独跑 `pnpm exec lint-staged` 看完整报错           |
+| 急着提交想跳过检查           | ——                             | `git commit --no-verify`（应急用，别养成习惯）      |
+| CI 环境装依赖时报 husky 警告 | CI 里不需要 Git 钩子           | 环境变量 `HUSKY=0` 禁用（CI env 里设）              |
 
 ---
 

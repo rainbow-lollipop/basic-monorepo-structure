@@ -11,11 +11,14 @@
     "preview": "turbo preview",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "turbo build && changeset publish"
+    "release": "turbo build && changeset publish",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
     "eslint": "^9.39.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.3.0",
     "prettier": "^3.9.4",
     "turbo": "^2.3.3",
     "vite": "^8.1.0"
